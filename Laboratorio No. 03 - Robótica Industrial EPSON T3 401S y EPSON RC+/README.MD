@@ -33,14 +33,16 @@ A continuación, se presenta la comparación técnica entre los manipuladores ar
 | **Carga máxima (payload)** | 6 kg | 6 kg | 3 kg (nominal: 1 kg) |
 | **Alcance máximo** | 1422 mm | 810 mm | 400 mm (Brazo 1: 225 mm, Brazo 2: 175 mm) |
 | **Grados de libertad** | 6 (8 en la instalación completa: 6 del manipulador, 1 eje lineal de desplazamiento, 1 del eje externo) | 6 | 4 ($J_1, J_2$ rotacionales; $J_3$ lineal vertical; $J_4$ rotación de muñeca) |
-| **Velocidad máxima** | $J_1$ - $J_3$: 220 °/s; $J_4$ - $J_5$: 410 °/s; $J_6$: 610 °/s | $J_1$ - $J_2$: 200 °/s; $J_3$: 260 °/s; $J_4$ - $J_5$: 360 °/s; $J_6$: 450 °/s (TCP máx. ~2.5 m/s) | $J_1$: 450 °/s; $J_2$: 720 °/s; $J_3$: 1100 mm/s; $J_4$: 2600 °/s (ciclo estándar ~0.55 s) |
-| **Repetibilidad** | ±0,08 mm | ±0,03 mm | ±0,02 mm ($J_1+J_2$), ±0,01 mm ($J_3$), ±0,005° ($J_4$) |
-| **Peso del robot** | ≈ 130 kg | ≈ 98 kg | ≈ 14 kg |
+| **Velocidad máxima** | $J_1$ - $J_3$: 220 °/s; $J_4$ - $J_5$: 410 °/s; $J_6$: 610 °/s | $J_1$ - $J_2$: 200 °/s; $J_3$: 260 °/s; $J_4$ - $J_5$: 360 °/s; $J_6$: 450 °/s (TCP máx. ~2.5 m/s) | 3700 mm/s ($J_1$ y $J_2$ combinados), 1000 mm/s ($J_3$), 2600 °/s ($J_4$) |
+| **Repetibilidad** | ±0,08 mm | ±0,03 mm | ±0,02 mm ($J_1$ y $J_2$ combinados), ±0,02 mm ($J_3$), ±0,02° ($J_4$) |
+| **Peso del robot** | ≈ 130 kg | ≈ 98 kg | 16 kg sin cables |
 | **Controlador** | DX100 / DX200 | IRC5 | Controlador compacto integrado en la base |
 | **Lenguaje de programación** | INFORM (controlador) / Python (RoboDK) | RAPID | SPEL+ (EPSON RC+ 7.0) |
 | **Montaje** | Suelo, pared, techo | Suelo, pared, invertido, inclinado | Mesa / Sobremesa (*Tabletop*) |
 | **Protección** | IP54 (muñeca IP67) | IP67 | IP20 (Estándar) |
 | **Aplicaciones típicas** | Soldadura por arco, manipulación, ensamblaje, dispensado, atención de máquinas | Soldadura por arco, ensamblaje, manipulación, atención de máquinas, empaquetado, limpieza/pintura, desbarbado | *Pick & place* de alta velocidad, ensamblaje de precisión, electrónica, dispensado, atornillado, manipulación ligera |
+
+Las especificaciones del EPSON T3-401S se encuentran en el [manual Epson T3/T6, revisión 12, sección 2.6](Epson_T3_T6_Rev12.pdf#page=36) (página impresa 20). [Abrir la página 36 del PDF en Epson](https://files.support.epson.com/far/docs/epson_t-series_robot_manual_%28r12%29.pdf#page=36).
 
 ## 2. Configuraciones Home
 
