@@ -198,7 +198,7 @@ flowchart TD
         MoveA --> MoveB["Llamar MoverHuevo(ordenB(i - 1), ordenB(i))"]
         MoveB --> IncLoop["Incrementar: i = i + 1"]
         IncLoop --> CondLoop
-        CondLoop -- "No" --> OffEnd["Off DO_09 (Apagar vacío)"]
+        CondLoop -- "No" --> OffEnd["On DO_09 (Apagar vacío)"]
     end
 
     CallPal --> DefPallet
@@ -209,7 +209,7 @@ flowchart TD
         M1["Jump Pallet(1, origen)"] --> M2["On DO_09 (Activar succión)"]
         M2 --> M3["Wait 1.5 s"]
         M3 --> M4["Jump Pallet(1, destino)"]
-        M4 --> M5["Off DO_09 (Liberar huevo)"]
+        M4 --> M5["On DO_09 (Liberar huevo)"]
         M5 --> M6["Wait 1.5 s"]
     end
 ```
