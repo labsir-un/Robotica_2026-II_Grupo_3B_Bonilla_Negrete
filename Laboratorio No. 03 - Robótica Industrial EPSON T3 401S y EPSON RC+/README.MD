@@ -206,7 +206,7 @@ flowchart TD
     Home2 --> Fin(["Fin del programa (Fend)"])
 
     subgraph SubMover ["Function MoverHuevo(origen, destino)"]
-        M1["Jump Pallet(1, origen)"] --> M2["On DO_09 (Activar succión)"]
+        M1["Jump Pallet(1, origen)"] --> M2["Off DO_09 (Activar succión)"]
         M2 --> M3["Wait 1.5 s"]
         M3 --> M4["Jump Pallet(1, destino)"]
         M4 --> M5["On DO_09 (Liberar huevo)"]
