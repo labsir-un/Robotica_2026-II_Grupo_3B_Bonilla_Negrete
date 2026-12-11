@@ -56,6 +56,10 @@ La posición de Home establece la referencia cero de las articulaciones del mani
 | **J4** | `0` | **Step 2** | Eje de rotación de la herramienta ($U$) alineado a $0^\circ$. |
 | **J5 / J6** | *No aplica* | *No aplica* | Deshabilitados en la interfaz, ya que el robot SCARA cuenta únicamente con 4 grados de libertad. |
 
+![Configuración de parámetros Home en EPSON RC+ 7.0](imagenes/home_configuration.png)
+
+![Posición Home del EPSON T3-401S calibrada en el simulador 3D](imagenes/simulador_home.png)
+
 ## 3. Procedimiento de movimientos manuales
 
 ## 4. Niveles de velocidad manual
