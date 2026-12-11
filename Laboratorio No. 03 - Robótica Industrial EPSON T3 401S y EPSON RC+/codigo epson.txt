@@ -5,7 +5,7 @@ Function main
 	Power High
 	Accel 100, 100
 	Speed 100
-	Off DO_09
+	On DO_09
 	Home
 	Call Paletizado
 	Home
@@ -135,18 +135,18 @@ Function Paletizado
 		MoverHuevo(ordenB(i - 1), ordenB(i))
 
 	Next i
-	Off DO_09
+	On DO_09
 Fend
 Function MoverHuevo(origen As Integer, destino As Integer)
 
 	Jump Pallet(1, origen)
 
-	On DO_09
+	Off DO_09
 	Wait 1.5
 
 	Jump Pallet(1, destino)
 
-	Off DO_09
+	On DO_09
 	Wait 1.5
 Fend
 	
