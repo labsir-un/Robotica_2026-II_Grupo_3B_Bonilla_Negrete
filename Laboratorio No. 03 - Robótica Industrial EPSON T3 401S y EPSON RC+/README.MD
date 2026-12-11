@@ -225,6 +225,12 @@ La guía especifica una cubeta de **6 × 5** (30 posiciones) con dos huevos ubic
 
 ## 10. Código de la trayectoria
 
+La trayectoria se diseñó para recorrer las 30 posiciones de una cubeta de huevos de $6 \times 5$ mediante dos rutas independientes basadas en el patrón de movimiento del caballo de ajedrez (saltos en **L**). Esta planificación permite que dos huevos ubicados inicialmente en los extremos opuestos de la matriz (celdas `1` y `30`) visiten todas las casillas de forma alternada sin interferir entre sí.
+
+El programa desarrollado en **EPSON RC+ 7.0** está disponible como anexo en [codigo epson.txt](codigo%20epson.txt). Define la matriz de paletizado respecto a los puntos enseñados (`Pallet 1, Origen, Px, Py, 6, 5`), almacena las secuencias de 30 posiciones en los arreglos globales `ordenA` y `ordenB`, y ejecuta los desplazamientos alternados mediante la función `MoverHuevo`, comenzando y terminando en `Home`.
+
+El flujo de ejecución se describe en la sección 5 mediante el diagrama de flujo, mientras que la calibración de `Home` y el control manual se documentan en las secciones 2 y 3. El código está escrito en lenguaje `SPEL+` y emplea instrucciones de paletizado (`Pallet`), trayectorias con elevación segura (`Jump`), temporización (`Wait 1.5`) y control del gripper neumático por vacío a través de la salida digital `DO_09` (`On` / `Off`).
+
 ## 11. Video de la práctica
 
 El video reúne la simulación de la trayectoria completa en EPSON RC+ 7.0, su ejecución en el EPSON T3-401S y la prueba de sujeción del huevo con el gripper neumático.
