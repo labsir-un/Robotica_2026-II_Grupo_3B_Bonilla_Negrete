@@ -73,7 +73,7 @@ Para desplazar manualmente el manipulador **EPSON T3-401S** desde el entorno **E
    * **POWER HIGH:** Habilita el 100 % de la potencia y velocidad nominal del robot. Se utiliza únicamente cuando el área está despejada para ejecutar rutinas o pruebas de ciclo completo.
 5. *(Opcional)* Si se requiere llevar el robot a su posición de referencia antes de operar, presionar el botón **Home**; o utilizar la sección **Free Joints** (`J1`–`J4`, `Free All` / `Lock All`) si se necesita liberar el freno de alguna articulación específica.
 
-![Ventana Control Panel en EPSON RC+ 7.0](imagenes/control_panel.png)
+![Ventana Control Panel en EPSON RC+ 7.0](Imagenes/control_panel.png)
 
 ### 3.2. Configuración y ejecución en *Jog & Teach*
 1. Cambiar a la pestaña **Jog & Teach** en el panel lateral izquierdo del *Robot Manager*.
