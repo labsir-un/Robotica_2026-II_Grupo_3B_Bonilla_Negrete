@@ -44,9 +44,9 @@ A continuación, se presenta la comparación técnica entre los manipuladores ar
 
 ## 2. Configuraciones Home
 
-La posición de Home establece la referencia cero de las articulaciones del manipulador a partir de los pulsos leídos por los encoders absolutos de cada servomotor.
+Calibración entre el robot físico y el simulador: En el montaje físico real del laboratorio, la base del manipulador EPSON T3-401S se encuentra girada **90° alrededor del eje Z** respecto a la orientación inicial por defecto que presenta el modelo 3D en el simulador de **EPSON RC+ 7.0**. Por esta razón, es indispensable ingresar manualmente los valores de pulsos de encoder en la pestaña Home Configuration del simulador para que la postura virtual coincida con la disposición real del espacio de trabajo (donde la posición inicial corresponde a $X = 400.000\text{ mm}$, $Y = 0.000\text{ mm}$, $Z = 0.000\text{ mm}$ y $U = 0.000^\circ$ en configuración `Righty`).
 
-> **Nota sobre calibración entre el robot físico y el simulador:** En el montaje físico real del laboratorio, la base del manipulador EPSON T3-401S se encuentra girada **90° alrededor del eje Z** respecto a la orientación inicial por defecto que presenta el modelo 3D en el simulador de **EPSON RC+ 7.0**. Por esta razón, es indispensable ingresar manualmente los valores de pulsos de encoder en la pestaña Home Configuration del simulador para que la postura virtual coincida con la disposición real del espacio de trabajo (donde la posición inicial corresponde a $X = 400.000\text{ mm}$, $Y = 0.000\text{ mm}$, $Z = 0.000\text{ mm}$ y $U = 0.000^\circ$ en configuración `Righty`).
+La posición de Home establece la referencia cero de las articulaciones del manipulador a partir de los pulsos leídos por los encoders absolutos de cada servomotor.
 
 | Articulación | Valor de *Home* (Pulsos de Encoder) | Orden de ejecución (*Home Order*) | Descripción de la posición |
 | :--- | :---: | :---: | :--- |
