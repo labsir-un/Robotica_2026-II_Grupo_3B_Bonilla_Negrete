@@ -125,6 +125,35 @@ El PC se comunica con el controlador integrado del T3-401S mediante **USB 2.0** 
 
 ## 6. Comparación entre EPSON RC+ 7.0, RoboDK y RobotStudio
 
+EPSON RC+ 7.0, RoboDK y RobotStudio son entornos de programación y simulación que permiten diseñar celdas robotizadas, validar trayectorias y evitar colisiones antes de operar el equipo físico.
+
+| Aspecto | RobotStudio | RoboDK | EPSON RC+ 7.0 |
+| :--- | :--- | :--- | :--- |
+| **Desarrollador** | ABB Robotics | RoboDK Inc. | Seiko Epson Corporation |
+| **Marcas de robots** | Exclusivamente ABB | Más de 500 modelos de múltiples fabricantes (ABB, KUKA, Yaskawa/Motoman, Fanuc, Universal Robots, entre otros) | Exclusivamente robots EPSON (SCARA, 6 ejes y cartesianos) |
+| **Librería de robots** | Modelos ABB incluidos con el software | Librería en la nube, con descarga de los modelos que se necesiten | Modelos EPSON incluidos de fábrica en el simulador 3D integrado |
+| **Licencia** | De pago, con distintas modalidades (incluida una para universidades). Con el convenio entre la Universidad Nacional de Colombia y ABB, la licencia se puede solicitar fácilmente | De pago, con versión de evaluación | Software propietario de EPSON (entorno de desarrollo y simulación incluido/licenciado con controladores EPSON) |
+| **Lenguaje de programación** | RAPID | Programas gráficos por instrucciones, bloques y Python (API) | SPEL+ (lenguaje estructurado orientado a control de movimiento) |
+| **Controlador virtual** | Sí: controlador virtual idéntico al real (IRC5 / OmniCore) | No replica el controlador real: genera el programa mediante posprocesadores | Sí: controlador virtual integrado con el mismo firmware e intérprete SPEL+ del controlador real |
+| **Precisión de la simulación** | Muy alta para robots ABB | Buena para cinemática y trayectorias; depende del posprocesador en lo específico de cada marca | Muy alta para robots EPSON (cinemática exacta, tiempos de ciclo, límites articulares y E/S) |
+| **Conexión con el robot real** | Nativa con controladores ABB | Mediante controladores (*drivers*) para varias marcas | Nativa directa vía USB o Ethernet con controladores EPSON |
+| **Sistema operativo** | Windows | Windows, Linux y macOS | Windows |
+| **Perfil de usuario** | Quien trabaja con robots ABB y requiere exactitud | Quien trabaja con varias marcas o necesita flexibilidad | Quien diseña, simula y despliega celdas industriales con manipuladores EPSON |
+
+### Ventajas, limitaciones y aplicaciones de cada herramienta
+* EPSON RC+ 7.0:
+  * Ventajas: Integración nativa total entre simulación 3D, configuración de hardware (E/S digitales, *pallets*, herramientas) y ejecución directa en el robot físico mediante SPEL+.
+  * Limitaciones: Soporta únicamente manipuladores EPSON y funciona solo en Windows.
+  * Aplicaciones: Celdas de ensamblaje electrónico, *pick & place* de alta velocidad y paletizado con robots SCARA o de 6 ejes EPSON.
+* RoboDK:
+  * Ventajas: Plataforma multimarca y multiplataforma (Windows, Linux, macOS) con una amplia API en Python para generar trayectorias complejas o manufactura aditiva/mecanizado.
+  * Limitaciones: No emula el controlador real de cada fabricante, por lo que depende de la calidad del posprocesador para traducir el código final.
+  * Aplicaciones: Laboratorios académicos multimarca, integración de celdas heterogéneas y generación de trayectorias asistidas por CAD/CAM.
+* RobotStudio:
+  * Ventajas: Máxima fidelidad de simulación gracias a su tecnología *VirtualController* (ejecuta el mismo software del controlador real IRC5/OmniCore), permitiendo calcular tiempos de ciclo exactos.
+  * Limitaciones: Restringido exclusivamente al ecosistema ABB y sistema operativo Windows.
+  * Aplicaciones: Líneas automotrices, soldadura por arco, pintura industrial y celdas de alta producción con robots ABB.
+
 ## 7. Diseño del gripper neumático por vacío
 
 El gripper sujeta el huevo mediante una ventosa. Una salida digital del robot acciona la electroválvula que controla el paso de aire comprimido al generador de vacío. El flujo de aire a través del eyector produce, por efecto Venturi, una presión inferior a la atmosférica en la toma conectada a la ventosa.
