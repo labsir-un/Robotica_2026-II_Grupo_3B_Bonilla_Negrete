@@ -1,0 +1,154 @@
+Global Integer i
+Global Integer ordenA(29), ordenB(29)
+Function main
+	Motor On
+	Power High
+	Accel 100, 100
+	Speed 100
+	Off DO_09
+	Home
+	Call Paletizado
+	Home
+Fend
+Function Paletizado
+	Pallet 1, Origen, Px, Py, 6, 5
+	ordenA(0) = 1
+	ordenA(1) = 14
+
+	ordenA(2) = 25
+
+	ordenA(3) = 21
+	ordenA(4) = 29
+	ordenA(5) = 18
+	ordenA(6) = 5
+
+	ordenA(7) = 9
+
+	ordenA(8) = 13
+
+	ordenA(9) = 26
+
+	ordenA(10) = 22
+
+	ordenA(11) = 30
+
+	ordenA(12) = 17
+
+	ordenA(13) = 6
+
+	ordenA(14) = 10
+
+	ordenA(15) = 2
+
+	ordenA(16) = 15
+
+	ordenA(17) = 28
+
+	ordenA(18) = 24
+
+	ordenA(19) = 11
+
+	ordenA(20) = 3
+
+	ordenA(21) = 7
+	ordenA(22) = 20
+
+	ordenA(23) = 16
+	ordenA(24) = 27
+
+	ordenA(25) = 23
+
+	ordenA(26) = 12
+
+	ordenA(27) = 4
+
+	ordenA(28) = 8
+
+	ordenA(29) = 19
+ 
+
+	
+	ordenB(0) = 30
+
+	ordenB(1) = 17
+
+	ordenB(2) = 6
+
+	ordenB(3) = 10
+
+	ordenB(4) = 2
+
+	ordenB(5) = 13
+
+	ordenB(6) = 26
+
+	ordenB(7) = 22
+
+	ordenB(8) = 18
+
+	ordenB(9) = 29
+
+	ordenB(10) = 21
+
+	ordenB(11) = 25
+
+	ordenB(12) = 14
+
+	ordenB(13) = 1
+
+	ordenB(14) = 9
+
+	ordenB(15) = 5
+
+	ordenB(16) = 16
+
+	ordenB(17) = 27
+
+	ordenB(18) = 23
+
+	ordenB(19) = 12
+
+	ordenB(20) = 4
+
+	ordenB(21) = 8
+
+	ordenB(22) = 19
+
+	ordenB(23) = 15
+
+	ordenB(24) = 28
+
+	ordenB(25) = 24
+
+	ordenB(26) = 11
+
+	ordenB(27) = 3
+
+	ordenB(28) = 7
+
+	ordenB(29) = 20
+	
+	For i = 1 To 29
+
+		MoverHuevo(ordenA(i - 1), ordenA(i))
+
+		MoverHuevo(ordenB(i - 1), ordenB(i))
+
+	Next i
+	Off DO_09
+Fend
+Function MoverHuevo(origen As Integer, destino As Integer)
+
+	Jump Pallet(1, origen)
+
+	On DO_09
+	Wait 1.5
+
+	Jump Pallet(1, destino)
+
+	Off DO_09
+	Wait 1.5
+Fend
+	
+
+
