@@ -62,6 +62,39 @@ La posición de Home establece la referencia cero de las articulaciones del mani
 
 ## 3. Procedimiento de movimientos manuales
 
+Para desplazar manualmente el manipulador **EPSON T3-401S** desde el entorno **EPSON RC+ 7.0**, se debe seguir la secuencia de habilitación en el *Control Panel* y operación en *Jog & Teach*:
+
+### 3.1. Habilitación de motores y potencia en el *Control Panel*
+1. Abrir el **Robot Manager** desde la barra de herramientas de EPSON RC+ 7.0 y seleccionar la pestaña **Control Panel**.
+2. Verificar en la barra superior **Status** que no existan bloqueos de seguridad activos (`Emergency Stop: OFF` y `Safeguard: OFF`). En caso de haber una alarma previa, presionar el botón **Reset**.
+3. En el bloque **Motors**, hacer clic en **MOTOR ON** para energizar los frenos y servomotores del robot (el indicador superior cambiará a `Motors: ON`).
+4. En el bloque **Power**, seleccionar el nivel de potencia adecuado según la tarea:
+   * **POWER LOW:** Limita la velocidad y el torque del manipulador. Se utiliza obligatoriamente durante movimientos manuales de aproximación, calibración y enseñanza de puntos (*teaching*) por seguridad.
+   * **POWER HIGH:** Habilita el 100 % de la potencia y velocidad nominal del robot. Se utiliza únicamente cuando el área está despejada para ejecutar rutinas o pruebas de ciclo completo.
+5. *(Opcional)* Si se requiere llevar el robot a su posición de referencia antes de operar, presionar el botón **Home**; o utilizar la sección **Free Joints** (`J1`–`J4`, `Free All` / `Lock All`) si se necesita liberar el freno de alguna articulación específica.
+
+![Ventana Control Panel en EPSON RC+ 7.0](imagenes/control_panel.png)
+
+### 3.2. Configuración y ejecución en *Jog & Teach*
+1. Cambiar a la pestaña **Jog & Teach** en el panel lateral izquierdo del *Robot Manager*.
+2. Configurar los parámetros de seguridad y resolución de movimiento:
+   * **Speed:** Seleccionar `Low` (movimiento fino y controlado) o `High` (desplazamiento rápido) en el panel **Jogging**.
+   * **Jog Distance:** Elegir **Continuous** (el robot se mueve mientras se mantenga presionado el botón) o un incremento fijo por pulsación (**Long**, **Medium**, **Short**).
+3. **Cambio entre modos de operación (Articulaciones vs. Cartesiano):**
+   En la esquina superior izquierda (**Jogging -> Mode**), desplegar el selector para alternar el sistema de referencia:
+   * **Joint (Articular):** Permite mover cada eje (`J1`, `J2`, `J3`, `J4`) de forma independiente mediante sus botones individuales (`-J1/+J1`, `-J2/+J2`, `-J3/+J3`, `-J4/+J4`).
+   * **World (Cartesiano Global):** Desplaza el punto central de la herramienta respecto al sistema de coordenadas fijo en la base del robot.
+   * **Tool (Cartesiano de Herramienta):** Desplaza el manipulador respecto al sistema de coordenadas local solidario al efector final (gripper).
+4. **Realización de traslaciones y rotaciones en los ejes X, Y, Z:**
+   Al seleccionar un modo cartesiano (**World** o **Tool**), se emplean los controles direccionales del panel **Jogging**:
+   * **Traslación en X:** Botones **`+X`** y **`-X`** para mover el efector hacia adelante o atrás sobre el plano horizontal.
+   * **Traslación en Y:** Botones **`+Y`** y **`-Y`** para desplazar el efector lateralmente (izquierda/derecha) sobre el plano horizontal.
+   * **Traslación en Z:** Botones **`+Z`** y **`-Z`** para elevar o descender el husillo vertical ($J_3$).
+   * **Rotación alrededor de Z (Eje U):** Botones **`+U`** y **`-U`** para girar la orientación de la herramienta sobre su propio eje vertical. *(Nota: Los controles `-V/+V` y `-W/+W` permanecen deshabilitados en gris debido a que la cinemática SCARA de 4 GDL no posee giros de cabeceo ni alabeo).*
+5. Una vez alcanzada la coordenada deseada (monitoreada en tiempo real en **Current Position**), se puede almacenar el punto en la pestaña inferior **Teach Points** seleccionando el archivo (`Point File: robot1.pts`), el identificador del punto (ej. `P0: Origen`) y presionando **Teach**.
+
+![Ventana Jog & Teach en EPSON RC+ 7.0](Imagenes/jog_and_teach.png)
+
 ## 4. Niveles de velocidad manual
 
 En EPSON RC+ 7.0, la pestaña **Jog & Teach** del **Robot Manager** ofrece dos niveles de velocidad para los movimientos manuales desde el PC.
