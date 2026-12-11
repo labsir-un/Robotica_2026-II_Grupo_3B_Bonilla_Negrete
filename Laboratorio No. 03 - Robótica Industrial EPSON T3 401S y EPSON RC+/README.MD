@@ -44,7 +44,17 @@ A continuación, se presenta la comparación técnica entre los manipuladores ar
 
 ## 2. Configuraciones Home
 
+La posición de Home establece la referencia cero de las articulaciones del manipulador a partir de los pulsos leídos por los encoders absolutos de cada servomotor.
 
+> **Nota sobre calibración entre el robot físico y el simulador:** En el montaje físico real del laboratorio, la base del manipulador EPSON T3-401S se encuentra girada **90° alrededor del eje Z** respecto a la orientación inicial por defecto que presenta el modelo 3D en el simulador de **EPSON RC+ 7.0**. Por esta razón, es indispensable ingresar manualmente los valores de pulsos de encoder en la pestaña Home Configuration del simulador para que la postura virtual coincida con la disposición real del espacio de trabajo (donde la posición inicial corresponde a $X = 400.000\text{ mm}$, $Y = 0.000\text{ mm}$, $Z = 0.000\text{ mm}$ y $U = 0.000^\circ$ en configuración `Righty`).
+
+| Articulación | Valor de *Home* (Pulsos de Encoder) | Orden de ejecución (*Home Order*) | Descripción de la posición |
+| :--- | :---: | :---: | :--- |
+| **J1** | `204800` | **Step 2** | Compensa el desfase angular de 90° en el eje Z de la base respecto al origen por defecto del simulador. |
+| **J2** | `0` | **Step 2** | Segundo eslabón completamente extendido y alineado con el primer brazo. |
+| **J3** | `0` | **Step 1** | Husillo vertical retraído en su límite superior seguro; se ejecuta primero para evitar colisiones con obstáculos en la mesa. |
+| **J4** | `0` | **Step 2** | Eje de rotación de la herramienta ($U$) alineado a $0^\circ$. |
+| **J5 / J6** | *No aplica* | *No aplica* | Deshabilitados en la interfaz, ya que el robot SCARA cuenta únicamente con 4 grados de libertad. |
 
 ## 3. Procedimiento de movimientos manuales
 
