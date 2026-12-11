@@ -182,6 +182,38 @@ La prueba de sujeción con la ventosa se muestra en el [video de la práctica](#
 
 ## 8. Diagrama de flujo de la rutina
 
+El siguiente diagrama representa la lógica de ejecución del programa en **SPEL+**, donde dos huevos ubicados inicialmente en los extremos opuestos de la cubeta $6 \times 5$ (posiciones `1` y `30`) recorren alternadamente todas las 30 celdas siguiendo saltos en **L** (movimiento de caballo de ajedrez):
+
+```mermaid
+flowchart TD
+    Inicio(["Inicio: Function main"]) --> InitHW["Motor On<br/>Power High<br/>Accel 100, 100<br/>Speed 100<br/>Off DO_09"]
+    InitHW --> Home1["Ejecutar Home inicial"]
+    Home1 --> CallPal["Llamar Function Paletizado"]
+
+    subgraph SubPaletizado ["Function Paletizado"]
+        DefPallet["Definir matriz: Pallet 1, Origen, Px, Py, 6, 5"] --> InitArrays["Cargar arreglos de secuencia (30 posiciones)<br/>ordenA(0..29): inicia en celda 1<br/>ordenB(0..29): inicia en celda 30"]
+        InitArrays --> InitLoop["Inicializar contador: i = 1"]
+        InitLoop --> CondLoop{"¿i <= 29?"}
+        CondLoop -- "Sí" --> MoveA["Llamar MoverHuevo(ordenA(i - 1), ordenA(i))"]
+        MoveA --> MoveB["Llamar MoverHuevo(ordenB(i - 1), ordenB(i))"]
+        MoveB --> IncLoop["Incrementar: i = i + 1"]
+        IncLoop --> CondLoop
+        CondLoop -- "No" --> OffEnd["Off DO_09 (Apagar vacío)"]
+    end
+
+    CallPal --> DefPallet
+    OffEnd --> Home2["Ejecutar Home final"]
+    Home2 --> Fin(["Fin del programa (Fend)"])
+
+    subgraph SubMover ["Function MoverHuevo(origen, destino)"]
+        M1["Jump Pallet(1, origen)"] --> M2["On DO_09 (Activar succión)"]
+        M2 --> M3["Wait 1.5 s"]
+        M3 --> M4["Jump Pallet(1, destino)"]
+        M4 --> M5["Off DO_09 (Liberar huevo)"]
+        M5 --> M6["Wait 1.5 s"]
+    end
+```
+
 ## 9. Plano de planta y posiciones iniciales
 
 La guía especifica una cubeta de **6 × 5** (30 posiciones) con dos huevos ubicados inicialmente en sus extremos.
