@@ -1,0 +1,82 @@
+$ ros2 node list --no-daemon
+/captura_arquitectura
+/turtle_controller
+/turtle_follower
+/turtlesim
+
+$ ros2 topic list --no-daemon --spin-time 2
+/parameter_events
+/rosout
+/turtle1/cmd_vel
+/turtle1/color_sensor
+/turtle1/pose
+/turtle2/cmd_vel
+/turtle2/color_sensor
+/turtle2/pose
+
+$ ros2 topic echo /turtle1/pose --once
+x: 5.544444561004639
+y: 5.544444561004639
+theta: 0.0
+linear_velocity: 0.0
+angular_velocity: 0.0
+---
+
+$ ros2 topic info /turtle1/cmd_vel --verbose --no-daemon --spin-time 2
+Type: geometry_msgs/msg/Twist
+
+Publisher count: 1
+
+Node name: turtle_controller
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Topic type hash: RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a
+Endpoint type: PUBLISHER
+GID: 01.0f.44.da.8b.a0.96.bf.00.00.00.00.00.00.13.03
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: turtlesim
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Topic type hash: RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a
+Endpoint type: SUBSCRIPTION
+GID: 01.0f.44.da.8d.a0.cd.af.00.00.00.00.00.00.1c.04
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (7)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+
+$ ros2 service list --no-daemon --spin-time 2 -t
+/captura_arquitectura/get_type_description [type_description_interfaces/srv/GetTypeDescription]
+/spawn [turtlesim_msgs/srv/Spawn]
+/turtle1/set_pen [turtlesim_msgs/srv/SetPen]
+/turtle1/teleport_absolute [turtlesim_msgs/srv/TeleportAbsolute]
+/turtle_controller/describe_parameters [rcl_interfaces/srv/DescribeParameters]
+/turtle_controller/get_parameter_types [rcl_interfaces/srv/GetParameterTypes]
+/turtle_controller/get_parameters [rcl_interfaces/srv/GetParameters]
+/turtle_controller/get_type_description [type_description_interfaces/srv/GetTypeDescription]
+/turtle_controller/list_parameters [rcl_interfaces/srv/ListParameters]
+/turtle_controller/set_parameters [rcl_interfaces/srv/SetParameters]
+/turtle_controller/set_parameters_atomically [rcl_interfaces/srv/SetParametersAtomically]
+/turtle_follower/describe_parameters [rcl_interfaces/srv/DescribeParameters]
+/turtle_follower/get_parameter_types [rcl_interfaces/srv/GetParameterTypes]
+/turtle_follower/get_parameters [rcl_interfaces/srv/GetParameters]
+/turtle_follower/get_type_description [type_description_interfaces/srv/GetTypeDescription]
+/turtle_follower/list_parameters [rcl_interfaces/srv/ListParameters]
+/turtle_follower/set_parameters [rcl_interfaces/srv/SetParameters]
+/turtle_follower/set_parameters_atomically [rcl_interfaces/srv/SetParametersAtomically]
+
