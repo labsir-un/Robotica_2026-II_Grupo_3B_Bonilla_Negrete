@@ -218,12 +218,14 @@ flowchart TD
 
 ## 9. Plano de planta y posiciones iniciales
 
-La guía especifica una cubeta de **6 × 5** (30 posiciones) con dos huevos ubicados inicialmente en sus extremos.
+![Vista superior del EPSON T3-401S con la cubeta de huevos en rojo, el controlador y el sistema neumático en verde y el computador en negro](Imagenes/Planta.jpeg)
 
-| Huevo | Fila | Columna | X (mm) | Y (mm) |
-| --- | --- | --- | --- | --- |
-| 1 |  |  |  |  |
-| 2 |  |  |  |  |
+La instrucción `Pallet 1, Origen, Px, Py, 6, 5` define las 30 posiciones de la cubeta. Desde `Origen` se cuentan **6 columnas** hacia `Px` y **5 filas** hacia `Py`, ambas a partir de 1. Los huevos comienzan en esquinas opuestas.
+
+| Huevo | Celda inicial | Fila | Columna |
+| --- | --- | --- | --- |
+| 1 (`ordenA`) | 1 | 1 | 1 |
+| 2 (`ordenB`) | 30 | 5 | 6 |
 
 ## 10. Código de la trayectoria
 
@@ -234,5 +236,7 @@ El programa desarrollado en **EPSON RC+ 7.0** está disponible como anexo en [co
 El flujo de ejecución se describe en la sección 5 mediante el diagrama de flujo, mientras que la calibración de `Home` y el control manual se documentan en las secciones 2 y 3. El código está escrito en lenguaje `SPEL+` y emplea instrucciones de paletizado (`Pallet`), trayectorias con elevación segura (`Jump`), temporización (`Wait 1.5`) y control del gripper neumático por vacío a través de la salida digital `DO_09` (`On` / `Off`).
 
 ## 11. Video de la práctica
+
+https://www.youtube.com/watch?v=Kgira_SnUtk&list=PLJMPw7K4NR-Y&index=7
 
 El video reúne la simulación de la trayectoria completa en EPSON RC+ 7.0, su ejecución en el EPSON T3-401S y la prueba de sujeción del huevo con el gripper neumático.
