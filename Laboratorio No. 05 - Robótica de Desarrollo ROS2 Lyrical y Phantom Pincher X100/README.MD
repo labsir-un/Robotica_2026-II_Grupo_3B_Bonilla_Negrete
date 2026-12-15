@@ -49,7 +49,7 @@ phantom_ws/
 ```bash
 cd ~/ros2_lyrical/phantom_ws
 source /opt/ros/lyrical/setup.bash
-colcon build --symlink-install
+colcon build
 source install/setup.bash
 ```
 
