@@ -2,8 +2,7 @@
 
 Robótica 2026-II · Universidad Nacional de Colombia
 
-**Integrantes: Samuel David Negrete Lancheros
-** <!-- TODO: nombres y códigos -->
+**Integrantes: Samuel David Negrete Lancheros** <!-- TODO: nombres y códigos -->
 
 ## 1. Descripción
 
