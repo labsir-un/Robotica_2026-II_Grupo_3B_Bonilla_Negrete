@@ -2,8 +2,7 @@
 
 Robótica 2026-II · Universidad Nacional de Colombia
 
-**Integrantes: Samuel David Negrete Lancheros** <!-- TODO: nombres y códigos -->
-**             Emmanuel Bonilla Mitrotti**
+**Integrantes: Emmanuel Bonilla Mitrotti y Samuel David Negrete Lancheros** <!-- TODO: nombres y códigos -->
 ## 1. Descripción
 
 Control del brazo PhantomX Pincher con servomotores **Dynamixel AX-12A** usando **ROS 2 Lyrical**. El repositorio reúne los scripts de las actividades del laboratorio: calibración, movimiento simultáneo, trayectoria sinusoidal, cinemática directa e inversa y la coreografía final.
