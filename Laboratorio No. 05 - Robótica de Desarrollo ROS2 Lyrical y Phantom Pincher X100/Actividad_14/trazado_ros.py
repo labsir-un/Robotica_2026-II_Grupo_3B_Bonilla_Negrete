@@ -1,0 +1,253 @@
+"""Actividad 14: cuadrado virtual del Pincher, con traza TF y registro.
+Solo para el controlador local en modo use_hardware=False.
+"""
+import csv
+import time
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import rclpy
+from rclpy.node import Node
+from rclpy.time import Time
+from rclpy.qos import QoSProfile, DurabilityPolicy, qos_profile_sensor_data
+from rcl_interfaces.srv import GetParameters
+from rcl_interfaces.msg import ParameterType
+from sensor_msgs.msg import JointState
+from geometry_msgs.msg import Point
+from visualization_msgs.msg import Marker, MarkerArray
+from tf2_ros import Buffer, TransformListener, TransformException
+
+from trazado_figura import (
+    generar_cuadrado, generar_trayectoria, generar_aproximacion, DT
+)
+
+BASE = 'phantomx_pincher_arm_base_link'
+TCP = 'phantomx_pincher_end_effector'
+ART = ['waist', 'shoulder', 'elbow', 'wrist', 'gripper']
+TOPICO = '/actividad14/trazado'
+
+
+def punto(p):
+    return Point(x=float(p[0]), y=float(p[1]), z=float(p[2]))
+
+
+class Trazado(Node):
+    def __init__(self):
+        super().__init__('trazado_actividad14')
+        self.pub = self.create_publisher(JointState, '/pincher/command', 1)
+        self.sub = self.create_subscription(JointState, '/pincher/joint_states_raw', self.estado, qos_profile_sensor_data)
+        self.markers = self.create_publisher(MarkerArray, TOPICO, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.cli = self.create_client(GetParameters, '/pincher_controller/get_parameters')
+        self.buffer = Buffer()
+        self.listener = TransformListener(self.buffer, self)
+        self.q = None
+        self.ultima = 0.0
+        self.vertices = None
+        self.recorrido = []
+        self.actual = None
+        self.filas = []
+        self.ultimo_tf = None
+        self.inicio_ros = None
+
+    def estado(self, msg):
+        d = dict(zip(msg.name, msg.position))
+        if all(a in d for a in ART):
+            q = np.rad2deg([d[a] for a in ART])
+            if np.all(np.isfinite(q)):
+                self.q = q
+                self.ultima = time.monotonic()
+
+    def virtual(self):
+        if not self.cli.wait_for_service(timeout_sec=3.0):
+            raise RuntimeError('No se encontro el servicio de parametros del controlador.')
+        req = GetParameters.Request(names=['use_hardware'])
+        futuro = self.cli.call_async(req)
+        rclpy.spin_until_future_complete(self, futuro, timeout_sec=3.0)
+        res = futuro.result() if futuro.done() else None
+        if (not res or len(res.values) != 1 or
+                res.values[0].type != ParameterType.PARAMETER_BOOL or res.values[0].bool_value):
+            raise RuntimeError('No se pudo confirmar use_hardware=False. No se permite mover.')
+
+    def tf(self):
+        try:
+            tr = self.buffer.lookup_transform(BASE, TCP, Time())
+        except TransformException:
+            return None
+        stamp = tr.header.stamp.sec * 10**9 + tr.header.stamp.nanosec
+        edad = (self.get_clock().now().nanoseconds - stamp) / 1e9
+        if not -0.2 <= edad <= 1.0:
+            return None
+        p = tr.transform.translation
+        return np.array([p.x, p.y, p.z]), stamp
+
+    def esperar(self, segundos):
+        fin = time.monotonic() + segundos
+        while rclpy.ok() and time.monotonic() < fin:
+            rclpy.spin_once(self, timeout_sec=min(0.01, max(0., fin-time.monotonic())))
+
+    def comprobar(self):
+        if self.pub.get_subscription_count() != 1:
+            raise RuntimeError('Se requiere un unico suscriptor de comandos.')
+        if self.count_publishers('/pincher/command') != 1:
+            raise RuntimeError('Hay otro publicador de comandos. Cierra los sliders.')
+        if self.count_publishers('/pincher/joint_states_raw') != 1:
+            raise RuntimeError('Se requiere un unico publicador de estados del controlador.')
+        if self.q is None or time.monotonic() - self.ultima > 1.0 or self.tf() is None:
+            raise RuntimeError('No hay estados articulares o TF recientes.')
+
+    def enviar(self, q):
+        self.comprobar()
+        msg = JointState()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.name = ART
+        msg.position = np.deg2rad(q).tolist()
+        self.pub.publish(msg)
+
+    def marcador(self, i, tipo, rgb, ancho):
+        m = Marker()
+        m.header.frame_id = BASE
+        # Sello cero: la base es fija, usar la transformacion disponible.
+        m.ns = 'actividad14'
+        m.id = i
+        m.type = tipo
+        m.action = Marker.ADD
+        m.pose.orientation.w = 1.0
+        m.scale.x = m.scale.y = m.scale.z = ancho
+        m.color.r, m.color.g, m.color.b = rgb
+        m.color.a = 1.0
+        return m
+
+    def mostrar(self):
+        a = self.marcador(0, Marker.LINE_STRIP, (0.7, 0.7, 0.7), 0.0015)
+        a.points = [punto(p/1000.) for p in self.vertices]
+        b = self.marcador(1, Marker.LINE_STRIP, (0.1, 1., 0.2), 0.0025)
+        b.points = [punto(p) for p in self.recorrido]
+        if len(b.points) < 2:
+            b.action = Marker.DELETE
+        c = self.marcador(2, Marker.SPHERE, (1., 0.1, 0.1), 0.008)
+        if self.actual is None:
+            c.action = Marker.DELETE
+        else:
+            c.pose.position = punto(self.actual)
+        self.markers.publish(MarkerArray(markers=[a,b,c]))
+
+    def capturar(self, tiempos=None, P=None):
+        dato = self.tf()
+        if dato is None:
+            return
+        self.actual, stamp = dato
+        if tiempos is not None and stamp != self.ultimo_tf and stamp >= self.inicio_ros:
+            t = (stamp-self.inicio_ros)/1e9
+            ref = np.array([np.interp(t, tiempos, P[:,i]) for i in range(3)])
+            med = self.actual * 1000.
+            self.recorrido.append(self.actual.copy())
+            self.filas.append([t, *ref, *med, float(np.linalg.norm(ref-med))])
+            self.ultimo_tf = stamp
+        self.mostrar()
+
+    def ejecutar(self, tiempos, Q, P=None):
+        inicio = time.monotonic()
+        if P is not None:
+            self.inicio_ros = self.get_clock().now().nanoseconds
+        for t, q in zip(tiempos, Q):
+            self.esperar(max(0., inicio+float(t)-time.monotonic()))
+            if not rclpy.ok():
+                raise KeyboardInterrupt
+            # No enviar una rafaga de comandos si el ejecutor se atrasa.
+            if time.monotonic()-inicio-float(t) > 0.5:
+                raise RuntimeError('Retraso excesivo en el envio de referencias.')
+            self.enviar(q)
+            self.capturar(tiempos if P is not None else None, P)
+
+    def estabilizar(self, q, objetivo, tiempo_max=5.0):
+        fin = time.monotonic()+tiempo_max
+        while rclpy.ok() and time.monotonic() < fin:
+            self.esperar(0.1)
+            self.comprobar()
+            self.capturar()
+            if np.max(np.abs(self.q-q)) <= 1.0 and np.linalg.norm(self.actual*1000.-objetivo) <= 5.0:
+                return
+        raise RuntimeError('El modelo no coincide con el primer vertice (tolerancia TF 5 mm).')
+
+    def guardar(self, P):
+        carpeta = Path(__file__).resolve().parent / 'resultados_actividad14' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        carpeta.mkdir(parents=True, exist_ok=False)
+        np.savetxt(carpeta/'referencia.csv', P, delimiter=',', header='x_mm,y_mm,z_mm', comments='')
+        with (carpeta/'trazado_tf.csv').open('w', newline='') as f:
+            w = csv.writer(f)
+            w.writerow(['t_s','x_ref_mm','y_ref_mm','z_ref_mm','x_tf_mm','y_tf_mm','z_tf_mm','error_mm'])
+            w.writerows(self.filas)
+        print('Resultados:', carpeta, flush=True)
+        if not self.filas:
+            return
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        a = np.array(self.filas)
+        fig, ax = plt.subplots(figsize=(7,7))
+        ax.plot(P[:,0],P[:,1],'--',label='Referencia')
+        ax.plot(a[:,4],a[:,5],label='Recorrido TF')
+        ax.set(xlabel='X [mm]',ylabel='Y [mm]',title='Trazado virtual XY')
+        ax.set_aspect('equal'); ax.grid(); ax.legend(); fig.tight_layout()
+        fig.savefig(carpeta/'comparacion_xy.png',dpi=200); plt.close(fig)
+        fig, ax = plt.subplots(figsize=(8,4))
+        ax.plot(a[:,0],a[:,7]); ax.set(xlabel='Tiempo [s]',ylabel='Error [mm]',title='Error cartesiano virtual')
+        ax.grid(); fig.tight_layout(); fig.savefig(carpeta/'error_cartesiano.png',dpi=200); plt.close(fig)
+        print(f'Muestras TF: {len(a)} | RMSE cartesiano: {np.sqrt(np.mean(a[:,7]**2)):.3f} mm')
+
+
+def main():
+    rclpy.init()
+    n = Trazado()
+    P = None
+    guardado = False
+    try:
+        n.virtual()
+        n.esperar(2.0)
+        n.comprobar()
+        n.vertices = generar_cuadrado()
+        n.capturar()
+        print('Controlador virtual confirmado. Agrega MarkerArray en RViz:', TOPICO)
+        print('Robot fisico desconectado y sin sliders activos.')
+        if input('Iniciar trazado virtual? [s/n]: ').strip().lower() != 's':
+            return
+        n.virtual()
+        n.esperar(0.5)
+        n.comprobar()
+        q0 = n.q.copy()
+        t, P, Q = generar_trayectoria(n.vertices, q0)
+        ta, Qa = generar_aproximacion(q0, Q[0])
+        print('Aproximacion al primer vertice...')
+        n.ejecutar(ta, Qa)
+        n.estabilizar(Q[0], P[0])
+        print('Dibujando cuadrado...')
+        n.ejecutar(t, Q, P)
+        # Capturar el asentamiento final sin extender la referencia.
+        fin = time.monotonic()+1.5
+        while rclpy.ok() and time.monotonic()<fin:
+            n.esperar(DT)
+            n.capturar(t, P)
+        n.guardar(P)
+        guardado = True
+        print('Trazado finalizado. Ctrl+C para cerrar el nodo.')
+        while rclpy.ok():
+            n.esperar(0.2)
+            n.capturar()
+    except KeyboardInterrupt:
+        print('Ejecucion interrumpida.')
+    except Exception as e:
+        n.get_logger().error(str(e))
+    finally:
+        if P is not None and n.filas and not guardado:
+            try:
+                n.guardar(P)
+            except Exception as e:
+                print('No se pudo guardar el registro parcial:', e)
+        n.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
