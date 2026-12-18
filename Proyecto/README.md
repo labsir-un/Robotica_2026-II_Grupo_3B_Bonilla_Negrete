@@ -805,7 +805,7 @@ La herramienta de recogida se compone de un acople, una ventosa y una bomba de v
 
 ![Fotografía del montaje real de ventosa, acople, manguera y bomba conectada a su etapa de accionamiento](imagenes/montaje_vacio.jpg)
 
-*Figura 19. Incorporar una fotografía propia del sistema neumático y eléctrico, identificando la herramienta, el driver y la Raspberry Pi.*
+*Imagen del sistema completo de succion neumatica*
 
 Durante el desarrollo se comprobó el encendido y apagado de la bomba mediante una salida digital de la Raspberry Pi. El control ON/OFF se probó por separado. La secuencia deseada es:
 
