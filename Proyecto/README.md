@@ -947,9 +947,9 @@ La siguiente plantilla sirve para registrar resultados sin inventar valores:
 
 ### 13.5. Demostración y evidencias audiovisuales
 
-![Fotografía del manipulador durante la prueba real con la ventosa y la pieza de PVC](imagenes/funcionamiento_pincher.jpg)
+![El PhantomX Pincher recoge una pieza de PVC con la ventosa](imagenes/Recogida_exitosa.gif)
 
-*Figura 25. Incorporar fotografía final de la prueba de funcionamiento en el laboratorio.*
+*Figura 25. Recogida exitosa de una pieza de PVC durante la prueba con el manipulador físico.*
 
 | Evidencia en video | Qué debe demostrar | Enlace |
 |---|---|---|
