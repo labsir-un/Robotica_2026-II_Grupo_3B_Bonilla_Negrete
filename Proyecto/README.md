@@ -257,7 +257,13 @@ Una vez definida la posición articular final, el movimiento requiere especifica
 
 ### 6.1. Movimiento PTP (Point-to-Point / MoveJ)
 
-En un movimiento punto a punto se conecta la configuración inicial con la configuración articular de destino. La trayectoria se construye en el espacio de articulaciones. El TCP no está obligado a describir una línea recta en el espacio cartesiano.
+En cada movimiento PTP, el planificador realiza una **interpolación lineal en el espacio de las articulaciones**. Como PCHIP recibe solo dos configuraciones, la inicial $\mathbf{q}_0$ y la final $\mathbf{q}_f$, la curva resultante es el segmento de recta que las une:
+
+$$
+\mathbf{q}(u)=\mathbf{q}_0+u(\mathbf{q}_f-\mathbf{q}_0),\qquad 0\leq u\leq 1.
+$$
+
+Todas las articulaciones comparten el mismo parámetro de avance $u$. Cuando $u=0{,}5$, cada una ha recorrido la mitad de su desplazamiento angular. La ley quíntica de la sección 6.4 regula cómo varía ese avance con el tiempo sin cambiar la geometría del camino. Aunque el camino articular es recto, el TCP puede describir una curva en el espacio cartesiano.
 
 ### 6.2. Movimiento LIN (MoveL)
 

@@ -15,8 +15,8 @@
     Emmanuel Bonilla Mitrotti</h4>
 
 <p>
-  <img alt="Ubuntu 24.04 LTS" src="https://img.shields.io/badge/Ubuntu-24.04%20LTS-E95420?logo=ubuntu&logoColor=white">
-  <img alt="ROS 2 Jazzy" src="https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros&logoColor=white">
+  <img alt="Ubuntu 26.04 LTS" src="https://img.shields.io/badge/Ubuntu-26.04%20LTS-E95420?logo=ubuntu&logoColor=white">
+  <img alt="ROS 2 Lyrical" src="https://img.shields.io/badge/ROS%202-Lyrical-22314E?logo=ros&logoColor=white">
   <img alt="ABB" src="https://img.shields.io/badge/ABB-robotics-5E8D5A?logo=ABB&logoColor=white">
   <img alt="RobotStudio" src="https://img.shields.io/badge/RobotStudio-2022-41C9D0?logo=robotstudio&logoColor=white">
   <img alt="Yaskawa" src="https://img.shields.io/badge/Yaskawa-Robotics-FFE500?logo=Yaskawa&logoColor=black">
