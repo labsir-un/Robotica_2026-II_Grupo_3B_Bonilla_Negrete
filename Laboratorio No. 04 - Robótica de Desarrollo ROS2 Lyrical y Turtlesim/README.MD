@@ -4,6 +4,8 @@
 
 Emmanuel Bonilla Mitrotti y Samuel David Negrete Lancheros
 
+**[Ver la exposición del laboratorio 4 en YouTube](https://www.youtube.com/watch?v=z0sqTr4vodU)**
+
 En esta práctica controlamos dos tortugas con dos programas de Python. Una recibe órdenes del teclado y dibuja figuras o letras. La otra calcula cómo acercarse a la primera a partir de las posiciones que publica Turtlesim. El objetivo fue comparar qué podemos resolver con velocidades y tiempos conocidos, y cuándo necesitamos medir la posición para corregir el movimiento.
 
 [Conexiones](#conexiones) · [Teclado](#teclado) · [Figuras](#figuras) · [Recorrido y letras](#letras) · [Seguimiento](#seguimiento) · [Ejecución e inspección](#ejecucion) · [Evidencias](#evidencias)
