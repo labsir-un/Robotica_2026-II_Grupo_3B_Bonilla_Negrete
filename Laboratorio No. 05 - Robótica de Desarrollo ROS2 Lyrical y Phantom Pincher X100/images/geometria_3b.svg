@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620" font-family="Arial, sans-serif" font-size="19" fill="#183850">
+<title>Planta de la estación y geometría del PhantomX en HOME</title>
+<desc>A la izquierda, proyección XY de los orígenes del modelo de la estación. A la derecha, cotas del modelo medido en el plano radial.</desc>
+<rect width="1100" height="620" fill="#f7fafb"/>
+<path d="M580 30V590" stroke="#bdd2dc" stroke-width="2"/>
+<g font-size="23" font-weight="bold">
+<text x="30" y="46">01   Planta de la estación</text>
+<text x="610" y="46">02   Brazo en HOME</text>
+</g>
+<g fill="#486478" font-size="17">
+<text x="30" y="76">Plano XY de baseFija_link  ·  milímetros</text>
+<text x="610" y="76">Plano radial  ·  cotas en milímetros</text>
+</g>
+<g stroke="#d6e3eb" stroke-width="1">
+<path d="M130 110V500M250 110V500M370 110V500M490 110V500M35 190H550M35 310H550M35 430H550"/>
+</g>
+<g stroke="#547285" stroke-width="2" fill="none">
+<path d="M35 310H550l-9 -5m9 5l-9 5M130 500V110l-5 9m5 -9l5 9"/>
+<path d="M620 524H1050l-9 -5m9 5l-9 5M810 540V97l-5 9m5 -9l5 9"/>
+</g>
+<g font-size="17" fill="#466273">
+<text x="146" y="121">+y</text><text x="524" y="295">+x</text>
+<text x="822" y="107">+z</text><text x="1030" y="507">+r</text>
+<text x="235" y="337">100</text><text x="355" y="337">200</text><text x="475" y="337">300</text>
+<text x="84" y="211">100</text><text x="78" y="453">−100</text>
+</g>
+<g stroke="#ffffff" stroke-width="3">
+<circle cx="114" cy="157" r="10" fill="#bc393d"/><circle cx="114" cy="463" r="10" fill="#d49b00"/>
+<circle cx="363" cy="199" r="10" fill="#138456"/><circle cx="363" cy="421" r="10" fill="#246bbb"/>
+<circle cx="245" cy="310" r="9" fill="#167b79"/><circle cx="442" cy="310" r="9" fill="#167b79"/>
+<circle cx="130" cy="310" r="13" fill="#183850"/>
+</g>
+<text x="141" y="161">Rojo</text><text x="141" y="470">Amarillo</text>
+<text x="381" y="205">Verde</text><text x="381" y="427">Azul</text>
+<text x="59" y="294">Base</text><text x="195" y="287">Recolección</text><text x="402" y="287">Cámara</text>
+<path d="M45 529v12m0 -6h120m0 -6v12" stroke="#183850" stroke-width="3"/>
+<text x="182" y="542">100 mm</text>
+<g stroke="#176e77" stroke-width="13">
+<path d="M810 524V394" stroke="#7893a3"/><path d="M810 394V185"/><path d="M810 185V111.45" stroke="#da792e" stroke-width="7"/>
+</g>
+<g fill="#fff" stroke="#164c60" stroke-width="4">
+<circle cx="810" cy="394.23" r="11"/><circle cx="810" cy="289.49" r="11"/><circle cx="810" cy="184.99" r="11"/>
+</g>
+<g fill="#164c60"><circle cx="810" cy="394.23" r="3"/><circle cx="810" cy="289.49" r="3"/><circle cx="810" cy="184.99" r="3"/></g>
+<circle cx="810" cy="111.45" r="6" fill="#da792e"/>
+<g text-anchor="end">
+<text x="781" y="119">TCP</text><text x="781" y="192">Muñeca · q4</text><text x="781" y="296">Codo · q3</text><text x="781" y="401">Hombro · q2</text><text x="781" y="508">Base · q1</text>
+</g>
+<path d="M843 111.45H895M843 184.99H895M843 289.49H895M843 394.23H895M878 111.45V524" fill="none" stroke="#628599" stroke-width="1.6"/>
+<g font-weight="bold">
+<text x="906" y="155">L4   73.54</text><text x="906" y="245">L3   104.50</text><text x="906" y="349">L2   104.74</text><text x="906" y="466">L1   129.77</text>
+</g>
+<g font-size="17" fill="#486478">
+<text x="30" y="585">Los colores identifican los cuatro recipientes del modelo.</text>
+<text x="610" y="585">q1 gira en torno a z. Los otros tres ejes son paralelos.</text>
+</g></svg>

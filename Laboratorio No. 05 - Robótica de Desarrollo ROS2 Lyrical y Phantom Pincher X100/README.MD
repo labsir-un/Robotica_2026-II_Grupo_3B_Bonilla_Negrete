@@ -1,1770 +1,441 @@
+# Laboratorio 5 · Control y cinemática del PhantomX Pincher X100
 
-### Laboratorio 5.
+**Universidad Nacional de Colombia · Robótica 2026-II · Grupo 3B**
 
-Para observar el resultado final del laboratorio y su implementación en el robot real, lo invitamos a visitar el siguiente link:
+Emmanuel Bonilla Mitrotti y Samuel David Negrete Lancheros
 
-## Actividad 1. Preparación del robot
+¿Cómo cambia el recorrido de la pinza si enviamos los mismos ángulos en distinto orden? Partimos de esa pregunta para estudiar el movimiento del brazo desde dos perspectivas. Primero trabajamos con los ángulos de cada motor. Después fijamos una posición para la herramienta y calculamos qué combinación de ángulos permitiría alcanzarla. Aplicamos ambas estrategias a la reproducción de poses, al trazado en RViz y a una coreografía de cinco articulaciones.
 
-Para el desarrollo del laboratorio se utiliza el manipulador Phantom X Pincher X100, equipado con cinco servomotores DYNAMIXEL AX-12A, mediante los cuales se controlan las cuatro articulaciones del brazo robótico y el mecanismo de apertura y cierre de la pinza.
+[Guía de la práctica](Laboratorio_No__05___2026_II___Cinemática___Pincher_Phantom_X100.pdf) · [Anexo de resultados](INFORME.md) · [Código ROS 2](phantom_ws/) · [Video de poses](https://drive.google.com/file/d/16hH8gpBMndPhnZaZyrMR0ExooaOt2L3Z/view?usp=sharing) · [Video de la coreografía](https://drive.google.com/file/d/1hAZz-Waw5WBRj5BXb9lqKhkHp7jtGzi2/view?usp=sharing)
 
-El entorno de trabajo está compuesto por Ubuntu 26.04 LTS, ROS 2 Lyrical Luth y RViz, utilizando los paquetes proporcionados por el Laboratorio de Sistemas Inteligentes y Robótica (LabSIR).
+**Video del grupo 3B en YouTube** · Enlace pendiente.
+<!-- Sustituir la línea anterior por el enlace del video de movimiento individual, simultáneo y secuencial, enseñanza de poses y coreografía. -->
 
-### Preparación y puesta en funcionamiento
+**Trabajo compartido.** Agradecemos a Daniel Alberto Rodríguez Porras, Juan David Saldaña Estupiñan y Yeison Esteban Ortega Chacua, del [grupo 2B](https://github.com/labsir-un/Robotica_2026-II_Grupo_2B_Ortega_Rodriguez_Saldana), su colaboración en las prácticas. Las carpetas `Actividad_XX` reúnen código, mediciones y material gráfico de ese trabajo conjunto. En este informe del 3B también analizamos los programas y registros de [nuestro espacio de trabajo](phantom_ws/scripts/). Cuando un ensayo aparece en ambas ubicaciones, lo contamos una sola vez.
 
-Antes de realizar los movimientos del manipulador, se establece el siguiente procedimiento:
+## Organización de la práctica
 
-1. Ubicar el robot sobre una superficie estable y libre de obstáculos.
-2. Verificar las conexiones eléctricas y de comunicación de los servomotores DYNAMIXEL.
-3. Energizar el sistema siguiendo las recomendaciones del docente.
-4. Inicializar el entorno de ROS 2 y los nodos correspondientes al control del manipulador.
-5. Visualizar el modelo tridimensional del robot mediante RViz.
-6. Comprobar la correspondencia entre la configuración articular del robot físico y su representación virtual.
-7. Establecer una posición inicial segura para el desarrollo de las pruebas posteriores.
-
-Durante la operación del manipulador es necesario garantizar que los movimientos respeten los límites articulares, evitando posibles colisiones, esfuerzos mecánicos excesivos y desplazamientos bruscos.
-
-  <img src="./images/robot.jpeg" alt="actividad1" width="700" />
-
-
-## Actividad 2. Identificación de motores y articulaciones
-
-El Phantom X Pincher X100 es un manipulador serial constituido por cuatro articulaciones rotacionales que permiten modificar la posición y orientación del efector final. Adicionalmente, cuenta con un mecanismo de apertura y cierre de la pinza, accionado mediante un quinto servomotor.
-
-Cada articulación es accionada por un servomotor DYNAMIXEL AX-12A, identificado mediante un ID individual que permite establecer la comunicación y enviar comandos de posición de manera independiente.
-
-### Identificación de las articulaciones
-
-A partir de la inspección física del manipulador y de los datos registrados durante la práctica, se obtiene la siguiente identificación:
-
-| Articulación | ID | Referencia del servomotor | Sentido positivo | Función |
-| :--- | :---: | :---: | :---: | :--- |
-| Base | 1 | DYNAMIXEL AX-12A | Default | Rotación del manipulador alrededor del eje vertical. |
-| Hombro | 2 | DYNAMIXEL AX-12A | Default | Elevación e inclinación del primer eslabón móvil. |
-| Codo | 3 | DYNAMIXEL AX-12A | Default | Flexión y extensión del brazo, modificando su alcance. |
-| Muñeca | 4 | DYNAMIXEL AX-12A | Default | Modificación de la orientación del efector final. |
-| Pinza | 5 | DYNAMIXEL AX-12A | Default | Apertura y cierre para la sujeción de objetos. |
-
-**Tabla 1.** Identificación de los servomotores y articulaciones del manipulador.
-
-El sentido positivo de movimiento se conserva según la configuración predeterminada del sistema de control (Default). La dirección física correspondiente al movimiento positivo y la posición angular de referencia de cada articulación deberán verificarse experimentalmente.
-
-### Configuración articular del manipulador
-
-Para representar matemáticamente la configuración del robot se define el vector de coordenadas articulares:
-
-$$
-\mathbf{q} =
-\begin{bmatrix}
-q_1 & q_2 & q_3 & q_4 & q_5
-\end{bmatrix}^{T}
-$$
-
-Donde:
-
-- $q_1$: posición angular de la base.
-- $q_2$: posición angular del hombro.
-- $q_3$: posición angular del codo.
-- $q_4$: posición angular de la muñeca.
-- $q_5$: posición angular del servomotor de la pinza.
-
-Para el desarrollo de la cinemática directa e inversa se consideran las primeras cuatro coordenadas articulares, puesto que estas determinan la posición y orientación del efector final. La quinta coordenada se emplea para controlar la apertura y cierre de la pinza.
-
-### Identificación física del robot
-
-  <img src="./images/articulaciones.png" alt="articulaciones" width="700" />
-
-
-## Actividad 3. Medición del robot
-
-Con el propósito de establecer el modelo geométrico del manipulador y obtener los parámetros necesarios para el posterior desarrollo de la cinemática directa e inversa, se realizó una caracterización dimensional del robot físico.
-
-Para facilitar la identificación de las dimensiones, se ubicó el manipulador en una configuración extendida verticalmente y se registraron las principales distancias entre sus componentes.
-
-### Esquema geométrico del manipulador
-
-<img src="./images/medidas.png" alt="medidas" width="700" />
-
-**Figura.** Identificación de las dimensiones principales del Phantom X Pincher X100.
-
-### Resultados de las mediciones
-
-Las dimensiones obtenidas experimentalmente se presentan en la siguiente tabla. La interpretación geométrica de cada medida se establece preliminarmente a partir del esquema registrado durante la práctica.
-
-| Símbolo | Descripción | Longitud [mm] |
-| :---: | :--- | ---: |
-| $L_1$ | Distancia desde la referencia de la base hasta el eje del hombro | 129.77 |
-| $L_2$ | Distancia entre los ejes del hombro y el codo | 104.74 |
-| $L_3$ | Distancia entre los ejes del codo y la muñeca | 104.50 | 
-| $L_4$ | Distancia desde el eje de la muñeca hasta la base de la pinza | 73.54 |
-| $W_e$ | Ancho total de la pinza | 79.64 |
-| $W_i$ | Abertura interior de la pinza | 40.39 |
-
-**Tabla 2.** Dimensiones experimentales del manipulador Phantom X Pincher X100.
-
-Para la posterior determinación de los parámetros Denavit-Hartenberg, es necesario identificar los centros y ejes de rotación de cada articulación, así como establecer la ubicación del punto central de herramienta (TCP).
-
-<img src="./images/esquema.png" alt="esquema" width="700" />
-
-## Actividad 4. Movimiento individual de articulaciones
-
-Se realiza un programa en Python que permite seleccionar una articulación y establecer diferentes posiciones angulares.
-El programa permite controlar individualmente las cinco articulaciones
-del robot:
-
-- Base.
-- Hombro.
-- Codo.
-- Muñeca.
-- Pinza.
-
-Para cada articulación se establece una posición de referencia a
-partir de la lectura del servomotor y se seleccionan tres posiciones
-angulares dentro de los límites seguros de operación.
-
-Después de alcanzar cada posición objetivo, la articulación retorna
-a su posición de referencia.
-
-### Implementación
-La comunicación entre el programa y el controlador del robot se
-realiza mediante mensajes de tipo `sensor_msgs/msg/JointState`.
-
-| Tópico | Función |
-| :--- | :--- |
-| `/pincher/command` | Envío de posiciones articulares deseadas. |
-| `/pincher/joint_states_raw` | Lectura de las posiciones articulares reportadas por el controlador. |
-
-Las posiciones angulares ingresadas por el usuario se expresan en
-grados y posteriormente se convierten a radianes, de acuerdo con
-las unidades utilizadas en ROS 2.
-
-$$
-q_{rad}=q_{deg}\frac{\pi}{180}
-$$
-
-### Funcionamiento del programa
-
-El procedimiento implementado consiste en:
-
-1. Seleccionar la articulación que se desea controlar.
-2. Obtener su posición angular actual.
-3. Establecer los límites articulares autorizados.
-4. Ingresar tres posiciones angulares objetivo.
-5. Verificar que las posiciones se encuentren dentro de los límites.
-6. Ejecutar el movimiento de manera progresiva.
-7. Verificar la posición alcanzada.
-8. Regresar a la posición de referencia.
-
-Para evitar desplazamientos bruscos, el programa divide el movimiento
-en incrementos angulares máximos de 5°, verificando la posición
-reportada antes de continuar con el siguiente incremento.
-
-### Error de posicionamiento
-
-El error angular se determina mediante la diferencia entre la
-posición deseada y la posición reportada por el servomotor.
-
-$$
-e_q=q_{deseado}-q_{medido}
-$$
-
-El programa establece una tolerancia de posicionamiento de 0.6°,
-utilizada como criterio para confirmar la llegada a cada posición.
-
-### Código fuente
-
-El código desarrollado para esta actividad se encuentra disponible
-en el siguiente enlace:
-
-El código desarrollado para esta actividad se encuentra disponible
-en el siguiente enlace:
-
-- [Movimiento individual de articulaciones](./Actividad_04/movimiento_individual.py)
-
-### Resultados experimentales
-
-Durante las pruebas de movimiento individual se registraron las
-posiciones angulares deseadas y las posiciones reportadas por
-los servomotores.
-
-| Articulación | Referencia 1 [°] | Posición 1 [°] | Referencia 2 [°] | Posición 2 [°] | Referencia 3 [°] | Posición 3 [°] | Retorno correcto |
-|---|---:|---:|---:|---:|---:|---:|:---:|
-| Base | 20 | 19,94 | 30 | 29,91 | −20 | −19,94 | Sí |
-| Hombro | −10 | −10,26 | 10 | 10,26 | −20 | −20,53 | Sí |
-| Codo | 5 | 5,28 | −5 | −4,69 | −10 | −10,26 | No |
-| Muñeca* | 20 | 20,00 | −20 | −20,39 | 30 | 30,21 | Sí |
-| Pinza* | −20 | −20,24 | 10 | 9,82 | −40 | −39,59 | Sí |
-
-**Tabla 3.** Posiciones articulares deseadas y medidas durante
-las pruebas de movimiento individual.
-
-*Para la muñeca y la pinza se presentan posiciones propuestas
-de ensayo, sin registros experimentales disponibles.*
-
-### Análisis de resultados
-
-A partir de las posiciones registradas se obtuvieron los
-siguientes errores angulares:
-
- Articulación | Error 1 [°] | Error 2 [°] | Error 3 [°] | Error absoluto máximo [°] | Error medio absoluto [°] |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Base | 0.06 | 0.09 | -0.06 | 0.09 | 0.07 |
-| Hombro | 0.26 | -0.26 | 0.53 | 0.53 | 0.35 |
-| Codo | -0.28 | -0.31 | 0.26 | 0.31 | 0.28 |
-| Muñeca* | 0.00 | 0.39 | -0.21 | 0.39 | 0.20 |
-| Pinza* | 0.24 | 0.18 | -0.41 | 0.41 | 0.28 |
-
-**Tabla 4.** Errores de posicionamiento articular.
-
-Los resultados obtenidos muestran que las posiciones angulares
-registradas presentan errores inferiores a la tolerancia de
-0.6° establecida en el programa.
-
-La base presentó el menor error máximo de posicionamiento,
-mientras que el hombro presentó el mayor error entre las
-articulaciones evaluadas.
-
-Durante las pruebas se presentaron interrupciones en la
-ejecución del programa, particularmente durante el retorno
-del codo a su posición de referencia. Estas dificultades
-limitaron la recopilación completa de los resultados.
-
-No obstante, las mediciones disponibles permiten verificar
-el funcionamiento del control individual y la comunicación
-entre ROS 2 y los servomotores de las articulaciones evaluadas.
-
-## Actividad 5. Calibración de cero y error articular
-
-Para  caracterizar la precisión del posicionamiento, se realizó un
-procedimiento de calibración mediante la comparación entre las
-posiciones angulares deseadas y las posiciones reportadas por los
-servomotores.
-
-A partir de los errores obtenidos se determinaron los desplazamientos
-de cero necesarios para compensar el error sistemático de cada
-articulación.
-
-Para cada una de las cinco articulaciones se establecieron cinco
-posiciones angulares de referencia, distribuidas alrededor de la
-posición de cero.
-
-| Articulación | Posiciones de referencia [°] |
-| :--- | :---: |
-| Base | -60, -30, 0, 30, 60 |
-| Hombro | -40, -20, 0, 20, 40 |
-| Codo | -60, -30, 0, 30, 60 |
-| Muñeca | -60, -30, 0, 30, 60 |
-| Pinza | -40, -20, 0, 20, 40 |
-
-**Tabla 5.** Posiciones angulares empleadas en la calibración.
-
-El procedimiento implementado consiste en:
-
-1. Ubicar las articulaciones en la posición de referencia.
-2. Enviar una posición angular deseada.
-3. Esperar la estabilización del servomotor.
-4. Adquirir diez muestras de la posición articular.
-5. Calcular el promedio de las posiciones medidas.
-6. Determinar el error de posicionamiento.
-7. Almacenar los resultados en un archivo CSV.
-8. Calcular e implementar la corrección de cero.
-9. Repetir el procedimiento para evaluar la corrección.
-
-### Implementación
-
-El programa utiliza los siguientes tópicos:
-
-| Tópico | Función |
-| :--- | :--- |
-| `/pincher/command` | Envío de posiciones articulares deseadas. |
-| `/joint_states` | Lectura de las posiciones articulares. |
-
-Para reducir la influencia de las variaciones instantáneas en
-la lectura de los servomotores, cada posición medida se calcula
-como el promedio de diez muestras.
-
-$$
-q_m=\frac{1}{N}\sum_{i=1}^{N}q_i
-$$
-
-Donde $N=10$ corresponde al número de muestras adquiridas.
-
-### Determinación del error articular
-
-El error de posicionamiento se define como:
-
-$$
-e_q=q_d-q_m
-$$
-
-Donde:
-
-- $q_d$: posición angular deseada.
-- $q_m$: posición angular medida.
-- $e_q$: error de posicionamiento articular.
-
-Para caracterizar el comportamiento de cada articulación se
-calcularon el error absoluto máximo, el error promedio y el
-error correspondiente a la posición de referencia de cero.
-
-**Error absoluto máximo:**
-
-$$
-e_{max}=\max_{i=1,\ldots,n}|e_{q,i}|
-$$
-
-**Error promedio:**
-
-$$
-\overline{e}_q=\frac{1}{n}\sum_{i=1}^{n}e_{q,i}
-$$
-
-Donde $n=5$ corresponde al número de posiciones evaluadas
-para cada articulación.
-
-### Resultados de la calibración inicial
-
-| Articulación | Error absoluto máximo [°] | Error promedio [°] | Error en cero [°] |
-| :--- | ---: | ---: | ---: |
-| Base | 0.381 | 0.100 | 0.000 |
-| Hombro | 1.672 | -0.123 | -0.293 |
-| Codo | 0.997 | 0.000 | -0.293 |
-| Muñeca | 0.997 | 0.393 | 0.557 |
-| Pinza | 0.411 | 0.082 | 0.117 |
-
-**Tabla 6.** Resultados de la calibración inicial.
-
-<img src="./Actividad_05/calibracion.png" alt="Calibración inicial de las articulaciones" width="850" />
-
-**Figura.** Comparación entre las posiciones deseadas y las
-posiciones medidas antes de implementar la corrección de cero.
-
-### Corrección de cero
-
-Para compensar el error sistemático de posicionamiento se
-utilizó el error promedio obtenido para cada articulación
-como desplazamiento angular de corrección.
-
-$$
-\Delta q=\overline{e}_q
-$$
-
-La posición de mando corregida se establece mediante:
-
-$$
-q_{cmd}=q_d+\Delta q
-$$
-
-Los valores implementados en el parámetro `zero_offsets_deg`
-del controlador corresponden a:
-
-| Articulación | Corrección de cero [°] |
-| :--- | ---: |
-| Base | 0.10 |
-| Hombro | -0.12 |
-| Codo | 0.00 |
-| Muñeca | 0.39 |
-| Pinza | 0.08 |
-
-**Tabla 7.** Desplazamientos angulares de corrección.
-
-### Resultados posteriores a la corrección
-
-Una vez incorporados los desplazamientos de cero, se repitió
-el procedimiento de calibración para evaluar su influencia
-sobre el posicionamiento articular.
-
-| Articulación | Error absoluto máximo [°] | Error promedio [°] | Error en cero [°] |
-| :--- | ---: | ---: | ---: |
-| Base | 0.469 | -0.047 | 0.000 |
-| Hombro | 1.935 | -0.059 | -0.293 |
-| Codo | 0.968 | -0.047 | -0.323 |
-| Muñeca | 0.704 | 0.053 | 0.293 |
-| Pinza | 0.411 | 0.059 | 0.000 |
-
-**Tabla 8.** Resultados posteriores a la corrección de cero.
-
-<img src="./Actividad_05/calibracion_corregida.png" alt="Calibración corregida de las articulaciones" width="850" />
-
-**Figura.** Comparación entre las posiciones deseadas y medidas
-después de implementar la corrección de cero.
-
-### Análisis de resultados
-
-La implementación de la corrección de cero permitió reducir
-la magnitud del error promedio en cuatro de las cinco
-articulaciones del manipulador.
-
-La muñeca presentó la mejora más significativa, pasando de
-un error promedio de 0.393° a 0.053°. Asimismo, la pinza
-presentó un error nulo en la posición de referencia de cero
-después de implementar la corrección.
-
-Por otra parte, el hombro presentó los mayores errores
-absolutos de posicionamiento, alcanzando un valor de 1.935°
-después de la corrección.
-
-Estos resultados indican que la compensación de cero permite
-reducir el error sistemático, pero no necesariamente disminuye
-el error máximo en todo el rango de movimiento. Otros factores,
-como la resolución del servomotor, la holgura mecánica, la
-carga y la respuesta del controlador, pueden influir sobre
-el posicionamiento.
-
-Las mediciones corresponden a las posiciones reportadas por
-el sistema de control y no a una medición angular externa
-independiente.
-
-### Código fuente y resultados
-
-- [Programa de adquisición de datos](./Actividad_05/calibracion_medir.py)
-- [Programa de análisis de calibración](./Actividad_05/calibracion_analisis.py)
-- [Datos de calibración inicial](./Actividad_05/calibracion.csv)
-- [Datos de calibración corregida](./Actividad_05/calibracion_corregida.csv)
-
-## Actividad 6. Determinación de los límites articulares
-
-Se definieron intervalos de movimiento para cada una de sus articulaciones, considerando las restricciones mecánicas del robot y las posibles interferencias entre sus eslabones y el mastíl que ocupa la cámara del entorno.
-
-Estos límites se tuvieron en cuenta como restricciones en los algoritmos de cinemática inversa y generación de trayectorias desarrollados en las actividades posteriores.
-
-### Límites articulares establecidos
-
-| Articulación | Límite inferior (°) | Límite superior (°) | Rango de movimiento (°) |
-|---|---:|---:|---:|
-| Base | -150 | 150 | 300 |
-| Hombro | -75 | 30 | 105 |
-| Codo | -85 | 60 | 145 |
-| Muñeca | -80 | 90 | 170 |
-| Pinza | -60 | 30 | 90 |
-
-Los valores anteriores están referenciados respecto a la posición cero de cada articulación. Sin embargo, para los siguientes ejercicios, estas restricciones impiden encontrar soluciones para los diferentes ejercicios, por lo tanto se decide ser mas flexible en sus limitaciones, teniendo en cuenta que NO inicen desde su posión de home
-
-
-| Articulación | Límite inferior (°) | Límite superior (°) | Rango de movimiento (°) |
-|---|---:|---:|---:|
-| Base | -150 | 150 | 300 |
-| Hombro | -75 | 130 | 205 |
-| Codo | -85 | 130 | 215 |
-| Muñeca | -80 | 90 | 170 |
-| Pinza | -60 | 30 | 90 |
-
-### Implementación de las restricciones
-
-Los límites articulares permiten verificar si una configuración calculada se encuentra dentro de los intervalos de operación definidos para el manipulador.
-
-De esta manera, durante el cálculo de la cinemática inversa, es posible descartar aquellas soluciones matemáticamente válidas que excedan las restricciones articulares establecidas.
-
-La implementación de estas restricciones puede consultarse en el siguiente código:
-
-- [Cinemática inversa](Actividad_12/cinematica_inversa.py)
-
-### Análisis de resultados
-
-La articulación de la base presenta el mayor rango de movimiento, mientras que la pinza presentan el intervalo más restringido, esto se debe a su geometría de accionamiento, pues los eslabones que giran en la pinza esta diseñados para moverse en una sola dirección y por lo tanto,  se restringe el movimiento..
-
-Es importante considerar que una configuración que cumple individualmente los límites articulares no garantiza la ausencia de colisiones entre los eslabones, la superficie de trabajo u otros elementos del entorno.
-
-## Actividad 7. Movimiento simultáneo de las articulaciones
-
-Para controlar simultáneamente las articulaciones del manipulador, se crea una rutina para enviar diferentes configuraciones articulares al controlador del robot.
-
-A diferencia del movimiento individual desarrollado en la Actividad 4, en esta rutina se envían las referencias de todas las articulaciones mediante un mismo mensaje, permitiendo su desplazamiento simultáneo hacia la configuración deseada.
-
-### Configuraciones articulares
-
-Las configuraciones programadas en la rutina se presentan en la siguiente tabla:
-
-| Configuración | Base (°) | Hombro (°) | Codo (°) | Muñeca (°) | Pinza (°) |
-|---|---:|---:|---:|---:|---:|
-| HOME | 0 | 0 | 0 | 0 | 0 |
-| 1 | 25 | 25 | 20 | -20 | 0 |
-| 2 | -35 | 35 | -30 | 30 | 0 |
-| 3 | 85 | -20 | 55 | 25 | 0 |
-| 4 | 80 | -35 | 55 | -45 | 0 |
-
-### Descripción de la rutina
-
-La secuencia comienza en la posición HOME y ejecuta sucesivamente las cuatro configuraciones articulares. Entre cada configuración, el manipulador retorna a HOME antes de continuar con el siguiente movimiento.
-
-Se estableció una pausa de 7.5 segundos entre los comandos enviados al robot.
-
-El siguiente diagrama presenta la secuencia programada:
-
-​```mermaid
-flowchart TD
-    A[Inicio] --> B[HOME]
-    B --> C[Configuración 1]
-    C --> D[HOME]
-    D --> E[Configuración 2]
-    E --> F[HOME]
-    F --> G[Configuración 3]
-    G --> H[HOME]
-    H --> I[Configuración 4]
-    I --> J[HOME]
-    J --> K[Fin]
-​```
-
-### Código implementado
-
-El programa utiliza mensajes de tipo JointState para transmitir las referencias articulares al tópico de comandos del manipulador.
-
-- [Código de movimiento simultáneo](Actividad_07/secuencias.py)
-
-### Evidencia
-
-<!-- Insertar video de la ejecución de la rutina -->
-
-### Análisis
-
-El envío simultáneo de referencias permite realizar movimientos coordinados de múltiples articulaciones y alcanzar configuraciones espaciales más complejas que aquellas obtenidas mediante el movimiento individual.
-
-Sin embargo, el envío simultáneo de comandos no garantiza que todas las articulaciones alcancen sus posiciones finales al mismo tiempo. Esto depende de las distancias articulares recorridas, las velocidades y la respuesta de los actuadores.
-
-Para obtener una sincronización temporal de los movimientos es necesario implementar métodos de interpolación articular, los cuales se estudian en las actividades posteriores.
-
-## Actividad 8. Movimiento secuencial de las articulaciones
-
-Se implementó una rutina de movimiento secuencial con el bjetivo de alcanzar una configuración articular determinada mediante el desplazamiento consecutivo de cada articulación, manteniendo las referencias de las demás articulaciones durante cada movimiento.
-
-### Configuración articular seleccionada
-
-| Articulación | Posición HOME (°) | Posición objetivo (°) |
-|---|---:|---:|
-| Base | 0 | 85 |
-| Hombro | 0 | -20 |
-| Codo | 0 | 55 |
-| Muñeca | 0 | 25 |
-| Pinza | 0 | 0 |
-
-### Descripción de la rutina
-
-El manipulador comienza en la posición HOME y ejecuta los movimientos articulares de manera consecutiva, desde la base hasta la pinza.
-
-Una vez alcanzada la configuración objetivo, se realiza el retorno a HOME siguiendo el orden inverso de las articulaciones.
-
-El programa incorpora una tolerancia de posicionamiento de 2° y un tiempo máximo de espera de 10 segundos para cada movimiento. Si se supera este tiempo, el programa genera una advertencia y continúa con la secuencia.
-
-### Diagrama de flujo
+| Etapa | Pregunta que resolvimos |
+|---|---|
+| [1 a 3 · Montaje](#montaje) | ¿Qué motor corresponde a cada eje y qué distancias describen el brazo? |
+| [4 a 6 · Caracterización](#caracterizacion) | ¿Cuánto difiere la lectura de la consigna y qué restricciones aplica el código? |
+| [7 a 10 · Trayectorias](#trayectorias) | ¿Cómo influyen el orden, la interpolación y la frecuencia en el movimiento? |
+| [11 y 12 · Cinemática](#cinematica) | ¿Cómo pasamos de ángulos a coordenadas y de coordenadas a ángulos? |
+| [13 a 15 · Aplicaciones](#aplicaciones) | ¿Cómo repetimos poses, dibujamos figuras y coordinamos el brazo con música? |
 
 ```mermaid
 flowchart TD
-    A[Inicio] --> B[HOME]
-    B --> C[Movimiento de la base]
-    C --> D[Movimiento del hombro]
-    D --> E[Movimiento del codo]
-    E --> F[Movimiento de la muñeca]
-    F --> G[Comando de la pinza]
-    G --> H[Configuración objetivo]
-    H --> I[Retorno de la pinza]
-    I --> J[Retorno de la muñeca]
-    J --> K[Retorno del codo]
-    K --> L[Retorno del hombro]
-    L --> M[Retorno de la base]
-    M --> N[HOME]
-    N --> O[Fin]
+    A[Identificar motores y comprobar la pose inicial] --> B{Tipo de referencia}
+    B -->|Articular| C[Definir ángulos y tiempos]
+    B -->|Cartesiana| D[Resolver la cinemática inversa]
+    D --> E{Hay solución admisible}
+    E -->|No| F[Revisar objetivo y modelo]
+    F --> B
+    E -->|Sí| C
+    C --> G[Comprobar límites y trayectoria en simulación]
+    G --> H{Prueba aprobada}
+    H -->|No| F
+    H -->|Sí| I[Enviar la secuencia al controlador]
+    I --> J[Registrar estados y comparar con la referencia]
+    J --> K[Finalizar la rutina y revisar los resultados]
 ```
 
-### Código implementado
+<a id="montaje"></a>
 
-- [Código de movimiento secuencial](Actividad_08/rutina4.py)
+## Actividad 1. Preparación del sistema y visualización
 
-### Evidencia experimental
+Trabajamos con ROS 2 Lyrical en Ubuntu 26.04. El paquete [pincher_control](phantom_ws/src/pincher_control/) recibe las consignas y publica el estado del brazo. [pincher_description](phantom_ws/src/pincher_description/) define los eslabones, las uniones y las mallas que vemos en RViz. Para comprobar el montaje comparamos la postura física con la representación virtual, prestando especial atención al cero del hombro y del codo.
 
-<!-- Insertar video de la ejecución de la rutina -->
+<img src="images/robot.jpeg" width="540" alt="Montaje del manipulador en la estación de trabajo">
 
-### Comparación con el movimiento simultáneo
+### Puesta en marcha en simulación
 
-| Característica | Movimiento simultáneo | Movimiento secuencial |
-|---|---|---|
-| Envío de referencias | Todas las articulaciones | Una articulación a la vez |
-| Tiempo de ejecución esperado | Menor | Mayor |
-| Trayectoria | Movimiento combinado | Movimiento por etapas |
-| Observación individual | Menos directa | Más sencilla |
-| Configuraciones intermedias | Dependientes de los actuadores | Determinadas por el orden de movimiento |
+Desde la carpeta del laboratorio, con las dependencias de ROS 2 instaladas, compilamos los dos paquetes. El [lanzador](phantom_ws/src/pincher_control/launch/pincher_system.launch.py) selecciona `xl430` por defecto, por lo que indicamos de forma explícita el perfil `ax12a` de la práctica.
 
-### Análisis
+```bash
+source /opt/ros/lyrical/setup.bash
+cd phantom_ws
+colcon build --packages-select pincher_description pincher_control
+source install/setup.bash
+ros2 launch pincher_control pincher_system.launch.py \
+  motor_model:=ax12a use_hardware:=false use_meshes:=true
+```
 
-Aunque los movimientos simultáneo y secuencial permiten alcanzar una misma configuración articular final, las trayectorias descritas por el efector final son diferentes.
+En otra terminal, desde la carpeta del laboratorio, se puede verificar la comunicación sin enviar movimientos.
 
-El movimiento secuencial facilita la observación del comportamiento individual de las articulaciones, pero puede incrementar el tiempo total de ejecución.
+```bash
+source /opt/ros/lyrical/setup.bash
+source phantom_ws/install/setup.bash
+ros2 node info /pincher_controller
+ros2 topic echo /joint_states --once
+```
 
-Ninguno de los dos métodos garantiza por sí mismo una trayectoria cartesiana específica del efector final.
-
-## Actividad 9. Interpolación articular lineal y quíntica
-
-Se implementaron dos métodos de interpolación articular para generar trayectorias entre una configuración inicial. Su propósito es comparar el comportamiento de los perfiles de movimiento lineal y polinómico de quinto grado, tanto desde el punto de vista teórico como experimental.
-
-### Interpolación lineal
-
-La interpolación lineal establece una variación de la posición articular proporcional al tiempo:
-
-$$
-q(t)=q_i+(q_f-q_i)\frac{t}{T}
-$$
-
-Donde:
-
-- $q_i$: posición articular inicial.
-- $q_f$: posición articular final.
-- $T$: duración de la trayectoria.
-- $t$: tiempo transcurrido.
-
-Este método genera un perfil de velocidad constante durante el movimiento, con cambios abruptos de velocidad al inicio y al finalizar la trayectoria.
-
-### Interpolación quíntica
-
-La interpolación quíntica utiliza un polinomio de quinto grado para generar una trayectoria que satisface las condiciones de posición, velocidad y aceleración en sus extremos.
-
-Definiendo el tiempo normalizado:
-
-$$
-s=\frac{t}{T}
-$$
-
-La posición articular se calcula mediante:
-
-$$
-q(t)=q_i+(q_f-q_i)(10s^3-15s^4+6s^5)
-$$
-
-Este polinomio permite establecer las siguientes condiciones de frontera:
-
-$$
-\dot{q}(0)=\dot{q}(T)=0
-$$
-
-$$
-\ddot{q}(0)=\ddot{q}(T)=0
-$$
-
-De esta manera, las referencias presentan transiciones suaves de velocidad y aceleración al inicio y al final del movimiento.
-
-### Parámetros del ensayo
-
-| Parámetro | Valor |
-|---|---:|
-| Duración de la trayectoria | 3 s |
-| Periodo nominal de actualización | 0.05 s |
-| Frecuencia nominal de actualización | 20 Hz |
-| Tiempo adicional de estabilización | 2 s |
-
-La configuración articular objetivo utilizada para comparar ambos métodos fue:
-
-| Articulación | Posición objetivo (°) |
-|---|---:|
-| Base | 50 |
-| Hombro | -25 |
-| Codo | 25 |
-| Muñeca | -40 |
-
-### Códigos implementados
-
-- [Interpolación articular](Actividad_09/interpolacion.py)
-- [Implementación de interpolación mediante ROS 2](Actividad_09/interpolacion_ros.py)
-
-### Resultados experimentales
-
-Durante la ejecución de ambas trayectorias se registraron las referencias articulares y las posiciones reportadas por el manipulador.
-
-#### Comparación de posiciones articulares
-
-<p align="center">
-  <img src="Actividad_09/resultados_actividad9/comparacion_posiciones.png" width="850">
-</p>
-
-#### Comparación de errores de seguimiento
-
-El error de seguimiento se calcula como la diferencia entre la referencia articular y la posición reportada:
-
-$$
-e(t)=q_{\mathrm{ref}}(t)-q_{\mathrm{real}}(t)
-$$
-
-<p align="center">
-  <img src="Actividad_09/resultados_actividad9/comparacion_errores.png" width="850">
-</p>
-
-### Error cuadrático medio (RMSE)
-
-Para cuantificar el desempeño de ambos métodos se utilizó la raíz del error cuadrático medio:
-
-$$
-RMSE=\sqrt{\frac{1}{N}\sum_{k=1}^{N}(q_{\mathrm{ref},k}-q_{\mathrm{real},k})^2}
-$$
-
-Los resultados obtenidos durante los ensayos fueron:
-
-| Articulación | RMSE lineal (°) | RMSE quíntica (°) |
-|---|---:|---:|
-| Base | 9.901 | 13.350 |
-| Hombro | 4.545 | 5.866 |
-| Codo | 5.038 | 6.379 |
-| Muñeca | 7.128 | 9.729 |
-
-### Error absoluto final
-
-| Articulación | Interpolación lineal (°) | Interpolación quíntica (°) |
-|---|---:|---:|
-| Base | 0.440 | 0.440 |
-| Hombro | 0.513 | 0.513 |
-| Codo | 0.953 | 0.953 |
-| Muñeca | 0.176 | 0.176 |
-
-### Archivos de resultados
-
-- [Datos experimentales de interpolación lineal](Actividad_09/resultados_actividad9/ensayo_lineal.csv)
-- [Datos experimentales de interpolación quíntica](Actividad_09/resultados_actividad9/ensayo_quintica.csv)
-- [Resultados RMSE](Actividad_09/resultados_actividad9/rmse.csv)
-
-### Análisis de resultados
-
-La interpolación quíntica presenta un perfil de referencia más suave al inicio y al final del movimiento, debido a las condiciones de velocidad y aceleración impuestas por el polinomio.
-
-Sin embargo, los resultados experimentales muestran que la interpolación lineal presentó menores errores RMSE para las cuatro articulaciones evaluadas.
-
-Este comportamiento puede estar relacionado con la mayor velocidad máxima requerida por la interpolación quíntica en la región intermedia de la trayectoria, así como con las limitaciones dinámicas de los actuadores y el retardo del sistema de control.
-
-A pesar de las diferencias durante el movimiento, ambos métodos alcanzaron errores finales inferiores a 1° en todas las articulaciones evaluadas.
-
-Por lo tanto, una trayectoria matemáticamente más suave no implica necesariamente un menor error de seguimiento en el robot real. También es necesario considerar la duración del movimiento y la capacidad de respuesta de los actuadores.
-
-## Actividad 10. Seguimiento de trayectorias sinusoidales
-
-Se desarrolló una rutina para evaluar la capacidad de seguimiento ante referencias de posición sinusoidales.
-
-El objetivo consiste en analizar la influencia de la amplitud y la frecuencia de la trayectoria sobre el error de seguimiento del actuador.
-
-### Generación de la trayectoria
-
-La referencia de posición articular se define mediante la siguiente expresión:
-
-$$
-q(t)=q_0+A\sin(2\pi ft)
-$$
-
-Donde:
-
-- $q_0$: posición angular central.
-- $A$: amplitud del movimiento en grados.
-- $f$: frecuencia de oscilación en Hz.
-- $t$: tiempo transcurrido en segundos.
-
-Derivando la expresión anterior se obtiene la velocidad angular:
-
-$$
-\dot{q}(t)=2\pi fA\cos(2\pi ft)
-$$
-
-Por lo tanto, la velocidad angular máxima requerida para seguir la trayectoria es:
-
-$$
-|\dot{q}|_{\max}=2\pi fA
-$$
-
-Se observa que el incremento de la amplitud o de la frecuencia aumenta directamente la velocidad requerida por el actuador.
-
-### Parámetros de experimentación
-
-Para los ensayos presentados se seleccionó la articulación del codo.
-
-| Parámetro | Valor |
+| Interfaz del [controlador del 3B](phantom_ws/src/pincher_control/pincher_control/control_servo.py) | Uso |
 |---|---|
-| Articulación evaluada | Codo |
-| Posición central | 0° |
-| Amplitudes | 20° y 35° |
-| Frecuencias | 0.1 Hz y 0.2 Hz |
-| Ciclos por ensayo | 3 |
-| Frecuencia nominal de envío de referencias | 50 Hz |
-| Periodo nominal de actualización | 0.02 s |
+| `/pincher/command` · `JointState` | Recibe los nombres de las articulaciones y sus consignas en radianes. |
+| `/joint_states` · `JointState` | Publica la posición reportada por el controlador. En simulación proviene del modelo. |
+| `/pincher/profile_velocity` · `UInt32` | Recibe el valor de velocidad del perfil del motor. Sus unidades difieren de los grados por segundo de las gráficas. |
+| `/pincher/torque_enable` · `SetBool` | Atiende solicitudes de activación o desactivación del torque. |
 
-Las combinaciones evaluadas fueron:
+> **Compatibilidad de los programas.** Las actividades 4, 9, 12, 13 y 14 de las carpetas compartidas esperan `/pincher/joint_states_raw`. El controlador incluido en `phantom_ws` publica `/joint_states`. La actividad 4 permite elegir el tópico mediante `state_topic` y la 12 tiene una versión específica del 3B. Las actividades 13 y 14 requieren además las interfaces descritas en sus respectivas secciones. Antes de reproducir un ensayo hay que identificar qué controlador y modelo utiliza.
 
-| Ensayo | Amplitud (°) | Frecuencia (Hz) | Duración (s) | Velocidad máxima teórica (°/s) |
-|---|---:|---:|---:|---:|
-| 1 | 20 | 0.1 | 30 | 12.57 |
-| 2 | 20 | 0.2 | 15 | 25.13 |
-| 3 | 35 | 0.1 | 30 | 21.99 |
-| 4 | 35 | 0.2 | 15 | 43.98 |
+## Actividad 2. Identificación de los cinco motores
 
-### Implementación mediante ROS 2
+La cadena que determina la pose de la herramienta consta de cuatro articulaciones de giro. El quinto motor modifica la separación de los dedos. Por eso enviamos cinco valores al controlador, aunque para calcular la posición del punto central de la herramienta (TCP) bastan los primeros cuatro.
 
-El programa genera periódicamente las referencias sinusoidales y las publica mediante mensajes de tipo `JointState` en el tópico `/pincher/command`.
+| ID AX-12A | Nombre en ROS 2 | Coordenada | Efecto sobre el mecanismo |
+|---:|---|---|---|
+| 1 | `waist` | $q_1$ | Gira la base y orienta el plano de trabajo del brazo. |
+| 2 | `shoulder` | $q_2$ | Inclina el eslabón que une el hombro con el codo. |
+| 3 | `elbow` | $q_3$ | Cambia el ángulo entre los dos eslabones largos. |
+| 4 | `wrist` | $q_4$ | Ajusta la inclinación de la herramienta. |
+| 5 | `gripper` | $q_5$ | Abre o cierra la pinza. |
 
-Simultáneamente, se reciben las posiciones articulares reportadas mediante el tópico `/joint_states`, permitiendo calcular el error de seguimiento durante cada ensayo.
+El [perfil AX-12A](phantom_ws/src/pincher_control/config/ax12a.yaml) asigna a los cinco motores una referencia de 512 cuentas y un signo de −1. En la conversión del controlador, un incremento positivo del ángulo articular corresponde a una disminución de la lectura bruta respecto al centro. Esta convención de software deja pendiente la comprobación visual del sentido físico de cada eje.
 
-Los datos de tiempo, posición deseada, posición reportada y error se almacenan en archivos CSV para su posterior análisis.
+<img src="images/articulaciones.png" width="570" alt="Ubicación de la base, el hombro, el codo, la muñeca y la pinza">
 
-### Código implementado
+## Actividad 3. Dimensiones, ejes y plano de planta
 
-- [Código de seguimiento sinusoidal](Actividad_10/sinusoidal.py)
+Con el brazo extendido identificamos los centros de giro. Medir de eje a eje nos permite relacionar las cotas con las transformaciones de la actividad 11. Tomamos como TCP el punto de referencia de la pinza definido en el modelo.
 
-### Resultados experimentales
-
-<p align="center">
-  <img src="Actividad_10/sinusoidal.png" width="850">
-</p>
-
-La figura presenta la comparación entre la trayectoria deseada y la posición reportada por el manipulador para las cuatro combinaciones de amplitud y frecuencia.
-
-### Errores de seguimiento
-
-Para evaluar el desempeño del actuador se calcularon el error absoluto máximo:
-
-$$
-e_{\max}=\max_{k}|q_{\mathrm{ref},k}-q_{\mathrm{real},k}|
-$$
-
-Y la raíz del error cuadrático medio:
-
-$$
-RMSE=\sqrt{\frac{1}{N}\sum_{k=1}^{N}(q_{\mathrm{ref},k}-q_{\mathrm{real},k})^2}
-$$
-
-| Ensayo | Amplitud (°) | Frecuencia (Hz) | Error máximo (°) | RMSE (°) |
-|---|---:|---:|---:|---:|
-| 1 | 20 | 0.1 | 6.095 | 3.729 |
-| 2 | 20 | 0.2 | 11.549 | 6.998 |
-| 3 | 35 | 0.1 | 10.406 | 6.371 |
-| 4 | 35 | 0.2 | 20.293 | 12.415 |
-
-### Archivos de resultados
-
-- [Ensayo 1](Actividad_10/sin_A20_f0.1.csv)
-- [Ensayo 2](Actividad_10/sin_A20_f0.2.csv)
-- [Ensayo 3](Actividad_10/sin_A35_f0.1.csv)
-- [Ensayo 4](Actividad_10/sin_A35_f0.2.csv)
-- [Resumen de resultados](Actividad_10/sinusoidal_resumen.csv)
-- [Carpeta con todos los registros experimentales](Actividad_10/)
-
-### Análisis de resultados
-
-Los resultados muestran que el error de seguimiento aumenta al incrementar tanto la amplitud como la frecuencia de la trayectoria sinusoidal.
-
-Para una amplitud constante de 20°, al duplicar la frecuencia de 0.1 Hz a 0.2 Hz, el RMSE aumenta de 3.729° a 6.998°.
-
-El mayor error se presenta en el ensayo de amplitud de 35° y frecuencia de 0.2 Hz, correspondiente a la trayectoria con mayor demanda de velocidad angular.
-
-Este comportamiento puede atribuirse a las limitaciones dinámicas del actuador, al retardo del sistema de control y a su capacidad para responder a referencias de posición que varían continuamente.
-
-En consecuencia, la selección de los parámetros de una trayectoria debe considerar no solamente los límites de posición articular, sino también la capacidad de seguimiento dinámico del manipulador.
-
-## Actividad 11. Cinemática directa
-
-Se desarrolló el modelo de cinemática directa con el objetivo de determinar la posición y orientación del efector final a partir de las variables articulares.
-
-Para el modelo cinemático se consideraron las cuatro articulaciones rotacionales responsables del posicionamiento y orientación del efector final. La apertura de la pinza no se incluyó como variable del modelo.
-
-### Dimensiones del manipulador
-
-| Parámetro | Descripción | Magnitud (mm) |
+| Cota | Extremos de la medida | mm |
 |---|---|---:|
-| L1 | Altura desde la base hasta el hombro | 129.77 |
-| L2 | Longitud entre hombro y codo | 104.74 |
-| L3 | Longitud entre codo y muñeca | 104.50 |
-| L4 | Distancia desde la muñeca hasta el TCP | 73.54 |
+| $L_1$ | Referencia inferior del montaje al hombro | 129.77 |
+| $L_2$ | Hombro al codo | 104.74 |
+| $L_3$ | Codo a la muñeca | 104.50 |
+| $L_4$ | Muñeca a la referencia de la pinza | 73.54 |
+| $W_e$ | Ancho exterior de la pinza | 79.64 |
+| $W_i$ | Abertura interior | 40.39 |
 
+<img src="images/medidas.png" width="520" alt="Cotas tomadas con el brazo extendido">
 
-### Parámetros de Denavit-Hartenberg
+![Vista superior de la estación y esquema lateral del brazo](images/geometria_3b.svg)
 
-A partir de la geometría del manipulador y la asignación de los sistemas de referencia, se establecieron los siguientes parámetros de Denavit-Hartenberg bajo la convención clásica:
+La vista superior sitúa los orígenes de los componentes según [robot.xacro](phantom_ws/src/pincher_description/urdf/robot.xacro). Los puntos indican ubicaciones de referencia, sin representar la huella completa de cada objeto. La vista lateral utiliza las cotas del modelo medido. En ella, $r$ es la distancia radial con signo y $z$ la altura. El giro de la base orienta el plano $r,z$ respecto a los ejes $x,y$.
 
-| Eslabón | θ | d (mm) | a (mm) | α (°) |
-|---|---|---:|---:|---:|
-| 1 | q₁ | 129.77 | 0 | -90 |
-| 2 | q₂ + 90° | 0 | -104.74 | 0 |
-| 3 | q₃ | 0 | -104.50 | 0 |
-| 4 | q₄ - 90° | 0 | 0 | 90 |
-| Herramienta | 0 | 73.54 | 0 | 0 |
+<a id="caracterizacion"></a>
 
-### Matriz de transformación homogénea
+## Actividad 4. Pruebas de movimiento independiente
 
-La transformación asociada a cada eslabón está dada por:
+El [programa de movimiento individual](Actividad_04/movimiento_individual.py) lee el ángulo inicial del eje seleccionado y lo usa como referencia de retorno. Para cada uno de los tres destinos, divide el recorrido en pasos de hasta 5° y exige tres lecturas consecutivas dentro de una tolerancia de 0.6° para confirmar cada paso. Si pasan 8 s sin confirmación, interrumpe la prueba. Volver a la referencia entre destinos permite detectar fallos que no aparecerían al revisar únicamente el punto final.
 
-$$
-A_i=
-\begin{bmatrix}
-\cos\theta_i & -\sin\theta_i\cos\alpha_i & \sin\theta_i\sin\alpha_i & a_i\cos\theta_i\\
-\sin\theta_i & \cos\theta_i\cos\alpha_i & -\cos\theta_i\sin\alpha_i & a_i\sin\theta_i\\
-0 & \sin\alpha_i & \cos\alpha_i & d_i\\
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
+Cada par de la tabla expresa **consigna → lectura**, en grados.
 
-La transformación homogénea desde la base hasta el centro de la herramienta se obtiene mediante el producto:
+| Eje | Prueba 1 | Prueba 2 | Prueba 3 | Mayor error absoluto | Retorno |
+|---|---|---|---|---:|---|
+| Base | 20 → 19.94 | 30 → 29.91 | −20 → −19.94 | 0.09° | Confirmado |
+| Hombro | −10 → −10.26 | 10 → 10.26 | −20 → −20.53 | 0.53° | Confirmado |
+| Codo | 5 → 5.28 | −5 → −4.69 | −10 → −10.26 | 0.31° | Interrumpido |
 
-$$
-{}^{0}T_{\mathrm{TCP}}=A_1A_2A_3A_4T_{\mathrm{herramienta}}
-$$
+Las nueve lecturas entraron en tolerancia. El codo ilustra por qué conviene distinguir llegada y retorno. Alcanzó los tres destinos, pero la secuencia se interrumpió al volver. Para la muñeca y la pinza se propusieron respectivamente (20, −20, 30)° y (−20, 10, −40)°. No disponemos de lecturas de esas dos pruebas individuales. La siguiente actividad sí incluye registros de los cinco motores.
 
-La matriz de transformación resultante contiene la información de posición y orientación del efector final:
+## Actividad 5. Calibración del cero
 
-$$
-{}^{0}T_{\mathrm{TCP}}=
-\begin{bmatrix}
-R_{3\times3} & P_{3\times1}\\
-0_{1\times3} & 1
-\end{bmatrix}
-$$
+Para cada eje comparamos cinco consignas con el promedio de diez lecturas por consigna. Definimos el error como $e_i=q_{d,i}-q_{m,i}$. Un valor positivo indica que la lectura quedó por debajo de lo solicitado. Usamos la media con signo para estimar el sesgo y el máximo de $|e_i|$ para identificar el peor punto.
 
-### Ecuaciones de posición
+La corrección se suma al ángulo pedido antes de convertirlo a cuentas del motor. La media de las cinco diferencias y el error medido justo en 0° son cantidades distintas. Por ejemplo, el codo presentó una media cercana a cero aunque la lectura central difería en 0.293°.
 
-Considerando las dimensiones geométricas del manipulador, se define la distancia radial con signo:
-
-$$
-r=L_2\sin(q_2)+L_3\sin(q_2+q_3)+L_4\sin(q_2+q_3+q_4)
-$$
-
-Las coordenadas cartesianas del TCP están dadas por:
-
-$$
-x=r\cos(q_1)
-$$
-
-$$
-y=r\sin(q_1)
-$$
-
-$$
-z=L_1+L_2\cos(q_2)+L_3\cos(q_2+q_3)+L_4\cos(q_2+q_3+q_4)
-$$
-
-### Implementación 
-Se desarrolló un programa que recibe las cuatro variables articulares expresadas en grados y calcula:
-
-- Las matrices de transformación homogénea.
-- La posición cartesiana del TCP en milímetros.
-- La orientación del efector final mediante ángulos Roll, Pitch y Yaw.
-
-El código también permite evaluar automáticamente las configuraciones articulares correspondientes a la Actividad 7.
-
-- [Código de cinemática directa](Actividad_11/cinematica_directa.py)
-
-Para realizar los cálculos sin controlar el robot físico:
-
-```bash
-python3 Actividad_11/cinematica_directa.py
-```
-
-Al ingresar `a7` se calculan las posiciones y orientaciones de las cinco configuraciones articulares programadas.
-
-### Resultados
-#### Posición cartesiana
-
-| Configuración | q₁ (°) | q₂ (°) | q₃ (°) | q₄ (°) | X (mm) | Y (mm) | Z (mm) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| HOME | 0 | 0 | 0 | 0 | 0.00 | 0.00 | 412.55 |
-| 1 | 25 | 25 | 20 | -20 | 135.25 | 63.07 | 365.24 |
-| 2 | -35 | 35 | -30 | 30 | 91.22 | -63.88 | 379.91 |
-| 3 | 85 | -20 | 55 | 25 | 7.65 | 87.47 | 350.56 |
-| 4 | 80 | -35 | 55 | -45 | -9.62 | -54.57 | 380.42 |
-
-#### Orientación del efector final
-| Configuración | Roll (°) | Pitch (°) | Yaw (°) |
+| Eje | Ajuste `zero_offsets_deg` | Media antes → después | Máximo absoluto antes → después |
 |---|---:|---:|---:|
-| HOME | 0 | 0 | 0 |
-| 1 | 0 | 25 | 25 |
-| 2 | 0 | 35 | -35 |
-| 3 | 0 | 60 | 85 |
-| 4 | 0 | -25 | 80 |
+| Base | +0.10° | 0.100 → −0.047° | 0.381 → 0.469° |
+| Hombro | −0.12° | −0.123 → −0.059° | 1.672 → 1.935° |
+| Codo | 0.00° | 0.000 → −0.047° | 0.997 → 0.968° |
+| Muñeca | +0.39° | 0.393 → 0.053° | 0.997 → 0.704° |
+| Pinza | +0.08° | 0.082 → 0.059° | 0.411 → 0.411° |
 
-Los ángulos de orientación se expresan siguiendo la convención:
+![Consignas y lecturas iniciales para los cinco motores](Actividad_05/calibracion.png)
+![Consignas y lecturas después de aplicar los desplazamientos de cero](Actividad_05/calibracion_corregida.png)
 
-$$
-R=R_z(\mathrm{Yaw})R_y(\mathrm{Pitch})R_x(\mathrm{Roll})
-$$
+La muñeca mostró la mayor reducción del sesgo. En el hombro, en cambio, la media se acercó a cero mientras el mayor error creció hasta 1.935° en la consigna de −40°. Una compensación constante puede desplazar el conjunto de lecturas, pero deja sin resolver las diferencias que dependen del ángulo.
 
-### Análisis
+[Adquisición](Actividad_05/calibracion_medir.py) · [Análisis](Actividad_05/calibracion_analisis.py) · [CSV inicial](Actividad_05/calibracion.csv) · [CSV corregido](Actividad_05/calibracion_corregida.csv)
 
-En la configuración HOME, el manipulador presenta una disposición vertical, por lo cual las coordenadas X e Y son iguales a cero y la altura del efector final corresponde a la suma de las dimensiones del modelo.
+## Actividad 6. Restricciones articulares
 
-Los resultados permiten observar que la primera articulación determina la orientación del plano de movimiento del manipulador alrededor del eje vertical, mientras que las articulaciones del hombro, codo y muñeca determinan la posición radial, la altura y la inclinación del efector final.
+Comparamos los intervalos del [solucionador compartido](Actividad_12/cinematica_inversa.py), el [solucionador del 3B](phantom_ws/scripts/cinematica_inversa.py) y el [programa de enseñanza](Actividad_13/actividad_13.py). La tabla indica los filtros que aplica cada programa, en grados.
 
-## Actividad 12. Cinemática inversa
+| Eje | Inversa compartida | Inversa 3B | Enseñanza |
+|---|---:|---:|---:|
+| Base | −150 a 150 | −150 a 150 | −150 a 150 |
+| Hombro | −75 a 30 | −75 a 50 | −75 a 30 |
+| Codo | −85 a 60 | −130 a 130 | −85 a 65 |
+| Muñeca | −80 a 90 | −80 a 90 | −80 a 90 |
+| Pinza | −60 a 30 | −60 a 30 | −60 a 30 |
 
-Se desarrolló un algoritmo para determinar las configuraciones articulares necesarias para alcanzar una posición y orientación deseadas del efector final.
+La diferencia importa al reproducir el laboratorio. La tercera postura de la guía pide 35° en el hombro, 5° por encima del máximo de la inversa compartida. La calibración también incluye consignas de 40° en hombro y pinza. Los programas de las actividades 7 y 8 publican sus listas directamente y no pasan por el filtro de la inversa.
 
-Para ello, se implementó un método geométrico basado en las dimensiones del manipulador establecidas en la Actividad 11.
+No hay mediciones de los topes que permitan cuantificar el margen físico de cada eje. Por ello tratamos estos intervalos como restricciones de software. La comprobación de interferencias con el mástil, la mesa y los eslabones exige revisar también el recorrido intermedio siguiendo las condiciones de la guía.
 
-### Modelo geométrico
+<a id="trayectorias"></a>
 
-La pose deseada del efector final se encuentra definida por:
+## Actividad 7. Un mensaje para cinco articulaciones
 
-$$
-P_d=(x,y,z,\phi)
-$$
+En [secuencias.py](phantom_ws/scripts/secuencias.py) preparamos un mensaje `JointState` con cinco nombres y cinco posiciones. El programa convierte los ángulos de grados a radianes y espera a que haya un suscriptor antes de publicar. Numeramos las configuraciones como en la guía, contando HOME como la primera.
 
-Donde $\phi$ representa la inclinación del efector final respecto al eje vertical en el plano de movimiento del manipulador.
+| Configuración | Base | Hombro | Codo | Muñeca | Pinza |
+|---|---:|---:|---:|---:|---:|
+| 1 · HOME | 0° | 0° | 0° | 0° | 0° |
+| 2 | 25° | 25° | 20° | −20° | 0° |
+| 3 | −35° | 35° | −30° | 30° | 0° |
+| 4 | 85° | −20° | 55° | 25° | 0° |
+| 5 | 80° | −35° | 55° | −45° | 0° |
 
-$$
-\phi=q_2+q_3+q_4
-$$
+La secuencia programada es **1 → 2 → 1 → 3 → 1 → 4 → 1 → 5 → 1**. El retorno intermedio permite observar cada cambio desde una referencia común. La pausa de 7.5 s separa las publicaciones. El script no comprueba cuándo termina cada eje, así que ese intervalo no mide el tiempo de desplazamiento. Aunque los cinco destinos viajan juntos, un motor que recorre pocos grados puede terminar antes que los demás.
 
+## Actividad 8. La misma pose, eje por eje
 
-### Cálculo de las variables articulares
+Para aislar el efecto del orden utilizamos la configuración 4 en [rutina4.py](phantom_ws/scripts/rutina4.py). La base gira hasta 85°, el hombro va a −20°, el codo a 55° y la muñeca a 25°. La última orden mantiene la pinza en 0°. El regreso a HOME recorre los ejes en orden inverso.
 
-#### Articulación 1 – Base
+Después de cada envío, el nodo consulta `/joint_states`. Si la diferencia es de 2° o menos, pasa al siguiente eje. Al cumplirse 10 s sin confirmación, imprime una advertencia y continúa. Por eso, completar el programa no demuestra por sí mismo que se alcanzaron las cinco consignas.
 
-La distancia radial del efector final respecto al eje de rotación de la base es:
+| Aspecto | Envío simultáneo | Envío secuencial |
+|---|---|---|
+| Tiempo | Los desplazamientos pueden solaparse. | Las esperas de los ejes se acumulan. |
+| Recorrido del TCP | Depende de la evolución conjunta de los ángulos. | Pasa por posturas intermedias determinadas por el orden. |
+| Continuidad | Los motores pueden llegar en instantes distintos. | Cada cambio de eje introduce una transición perceptible. |
 
-$$
-\rho=\sqrt{x^2+y^2}
-$$
+La comparación es cualitativa. Sin marcas de tiempo de ambas ejecuciones no podemos dar una diferencia en segundos. Para controlar cómo evoluciona cada ángulo durante el recorrido, en la siguiente prueba sustituimos la orden de destino por una sucesión de referencias.
 
-Una primera solución para la articulación de la base se obtiene mediante:
+## Actividad 9. Comparación de la interpolación lineal y quíntica
 
-$$
-q_1=\operatorname{atan2}(y,x)
-$$
-
-El algoritmo también considera una configuración alternativa de la base, desplazada 180°, utilizando una distancia radial negativa.
-
-Cuando el objetivo se encuentra sobre el eje vertical de la base, se conserva su posición articular actual.
-
-#### Posición del centro de la muñeca
-
-Para determinar la posición del centro de la muñeca se descuenta la contribución geométrica del último eslabón:
-
-$$
-r_w=r-L_4\sin(\phi)
-$$
+El [generador de trayectorias](Actividad_09/interpolacion.py) calcula la posición intermedia a partir de la lectura inicial $q_i$, el destino $q_f$ y la fracción de tiempo transcurrido $u=t/T$.
 
 $$
-z_w=z-L_1-L_4\cos(\phi)
+q(t)=q_i+(q_f-q_i)s(u),\qquad 0\leq u\leq1
 $$
 
-Donde $r$ corresponde a la distancia radial con signo asociada a la configuración de la base evaluada.
+- **Lineal.** Con $s(u)=u$, la velocidad es constante durante el tramo y cambia de forma abrupta al partir y detenerse.
+- **Quíntica.** Con $s(u)=10u^3-15u^4+6u^5$, la velocidad y la aceleración se anulan en ambos extremos. A igualdad de tiempo y desplazamiento, su velocidad máxima en la mitad del recorrido es 1.875 veces la lineal.
 
-#### Articulación 3 – Codo
+El [nodo de ensayo](Actividad_09/interpolacion_ros.py) fija el objetivo en $(50,-25,25,-40)°$, conserva la apertura de la pinza y actualiza la referencia cada 50 ms durante 3 s. Los dos segundos siguientes permiten observar el asentamiento. Para medir el seguimiento usamos solo las muestras del movimiento, con $\mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}(q_{d,i}-q_{m,i})^2}$.
 
-Aplicando la ley de cosenos:
+![Perfiles medidos y solicitados en los cuatro ejes](Actividad_09/resultados_actividad9/comparacion_posiciones.png)
+![Error articular a lo largo del movimiento y del asentamiento](Actividad_09/resultados_actividad9/comparacion_errores.png)
 
-$$
-C_3=\frac{r_w^2+z_w^2-L_2^2-L_3^2}{2L_2L_3}
-$$
+| Eje | RMSE lineal | RMSE quíntico | Error absoluto final en ambos ensayos |
+|---|---:|---:|---:|
+| Base | 9.901° | 13.350° | 0.440° |
+| Hombro | 4.545° | 5.866° | 0.513° |
+| Codo | 5.038° | 6.379° | 0.953° |
+| Muñeca | 7.128° | 9.729° | 0.176° |
 
-Para que exista una solución geométrica real debe cumplirse:
+El perfil lineal produjo menor RMSE en los cuatro ejes. La quíntica suavizó los extremos de la referencia, pero exigió mayor velocidad en el tramo central. Para la base, el error durante el movimiento pasó de 9.901° a 13.350°, aunque ambas pruebas terminaron a 0.440° del objetivo. Revisar solo la última muestra habría ocultado esa diferencia.
 
-$$
--1\leq C_3\leq1
-$$
+[Ensayo lineal](Actividad_09/resultados_actividad9/ensayo_lineal.csv) · [Ensayo quíntico](Actividad_09/resultados_actividad9/ensayo_quintica.csv) · [Métricas](Actividad_09/resultados_actividad9/rmse.csv)
 
-Las dos posibles configuraciones del codo se obtienen mediante:
+## Actividad 10. Seguimiento de una referencia sinusoidal
 
-$$
-q_3=\operatorname{atan2}\left(\pm\sqrt{1-C_3^2},C_3\right)
-$$
-
-Estas soluciones corresponden a las configuraciones de codo positivo y codo negativo.
-
-#### Articulación 2 – Hombro
-
-Se definen los ángulos auxiliares:
+En [sinusoidal.py](phantom_ws/scripts/sinusoidal.py) elegimos el codo y centramos la oscilación en 0°. Cada combinación dura tres ciclos. La referencia se publica a 50 Hz y su velocidad máxima depende del producto de la amplitud por la frecuencia.
 
 $$
-\beta=\operatorname{atan2}(r_w,z_w)
+q(t)=q_0+A\sin(2\pi ft),\qquad |\dot q|_{\max}=2\pi fA
 $$
 
+| Amplitud | Frecuencia | Duración | Velocidad pico teórica | Error máximo | RMSE |
+|---:|---:|---:|---:|---:|---:|
+| 20° | 0.1 Hz | 30 s | 12.57°/s | 6.095° | 3.729° |
+| 20° | 0.2 Hz | 15 s | 25.13°/s | 11.549° | 6.998° |
+| 35° | 0.1 Hz | 30 s | 21.99°/s | 10.406° | 6.371° |
+| 35° | 0.2 Hz | 15 s | 43.98°/s | 20.293° | 12.415° |
+
+![Comparación de las cuatro referencias sinusoidales con las lecturas del codo](Actividad_10/sinusoidal.png)
+
+Con 35° de amplitud, duplicar la frecuencia redujo a la mitad el tiempo disponible por ciclo y elevó el RMSE de 6.371° a 12.415°. También se observa una diferencia útil entre ensayos de distinta amplitud. Con 20° a 0.2 Hz el error fue mayor que con 35° a 0.1 Hz, en el mismo orden que las velocidades pico. La amplitud por sí sola explica poco sobre la dificultad del seguimiento.
+
+La tabla reproduce el [resumen de los cuatro ensayos](Actividad_10/sinusoidal_resumen.csv). En el [anexo](INFORME.md#senales) calculamos las métricas de los otros nueve archivos y distinguimos las diferentes tasas de muestreo.
+
+<a id="cinematica"></a>
+
+## Actividad 11. De los ángulos a la pose de la herramienta
+
+Usamos la convención Denavit–Hartenberg estándar en [cinematica_directa.py](Actividad_11/cinematica_directa.py). Cada fila representa la transformación $A_i=R_z(\theta_i)T_z(d_i)T_x(a_i)R_x(\alpha_i)$. Los signos de $a_i$ dependen de la orientación asignada a los ejes locales.
+
+| Marco | $\theta_i$ | $d_i$ (mm) | $a_i$ (mm) | $\alpha_i$ |
+|---|---|---:|---:|---:|
+| 1 | $q_1$ | 129.77 | 0 | −90° |
+| 2 | $q_2+90°$ | 0 | −104.74 | 0° |
+| 3 | $q_3$ | 0 | −104.50 | 0° |
+| 4 | $q_4-90°$ | 0 | 0 | 90° |
+| TCP | 0 | 73.54 | 0 | 0° |
+
+Multiplicamos las cuatro matrices y trasladamos la herramienta a lo largo del último eje $z$. La última columna da la posición y del bloque de rotación extraemos los ángulos de balanceo, cabeceo y guiñada (RPY). Para comprobar el resultado también podemos proyectar los eslabones en el plano radial, con $\phi=q_2+q_3+q_4$.
+
 $$
-\alpha=\operatorname{atan2}
-\left(L_3\sin(q_3),L_2+L_3\cos(q_3)\right)
+\begin{aligned}
+r &= L_2\sin q_2 + L_3\sin(q_2+q_3)+L_4\sin\phi \\
+x &= r\cos q_1,\qquad y=r\sin q_1 \\
+z &= L_1+L_2\cos q_2+L_3\cos(q_2+q_3)+L_4\cos\phi
+\end{aligned}
 $$
 
-Por lo tanto:
+### Comparación de las cinco configuraciones
 
-$$
-q_2=\beta-\alpha
-$$
+Calculamos la primera columna de posiciones con el modelo DH y la segunda con la [función del 3B que representa la geometría de RViz](phantom_ws/scripts/cinematica_inversa.py). En esta última, el eje de la base está desplazado 0.3125 mm en $x$ respecto a `baseFija_link`. Las dos columnas son cálculos. No contamos con capturas de TF para estas cinco posturas que permitan contrastarlas con una lectura directa en RViz.
 
-#### Articulación 4 – Muñeca
-
-Finalmente, la posición angular de la muñeca se determina a partir de la orientación deseada del efector final:
-
-$$
-q_4=\phi-q_2-q_3
-$$
-
-### Validación y selección de soluciones
-
-Debido a la existencia de múltiples soluciones para una misma pose cartesiana, el algoritmo realiza las siguientes verificaciones:
-
-- Alcance geométrico del punto solicitado.
-- Cumplimiento de los límites articulares establecidos en la Actividad 6.
-- Validación de la solución mediante cinemática directa.
-- Selección de la configuración válida más cercana a la posición articular actual.
-
-Para seleccionar la solución se utiliza la distancia articular euclidiana:
-
-$$
-D=\sqrt{\sum_{i=1}^{4}(q_i-q_{i,\mathrm{actual}})^2}
-$$
-
-La configuración válida que presenta el menor valor de $D$ es seleccionada como referencia para el movimiento.
-
-### Implementación mediante ROS 2
-
-Se desarrolló un nodo de control que permite consultar la posición actual del manipulador, calcular la cinemática inversa y ejecutar movimientos hacia poses cartesianas deseadas.
-
-El programa dispone de las siguientes opciones:
-
-1. Consultar la posición actual.
-2. Calcular la cinemática inversa sin ejecutar movimientos.
-3. Ejecutar un movimiento hacia la pose cartesiana solicitada.
-4. Finalizar el programa.
-
-La trayectoria entre la configuración inicial y la configuración objetivo se genera mediante la interpolación articular quíntica estudiada en la Actividad 9.
-
-| Parámetro | Valor |
-|---|---:|
-| Duración nominal del movimiento | 5 s |
-| Frecuencia nominal de actualización | 10 Hz |
-| Tolerancia articular final | 1° |
-| Tiempo máximo de espera final | 10 s |
-| Error máximo de seguimiento permitido | 5° |
-| Desplazamiento articular máximo por prueba | 50° |
-
-Durante el movimiento se conserva la posición de apertura de la pinza.
-
-### Diagrama de flujo
-
-```mermaid
-flowchart TD
-    A[Inicio] --> B[Lectura de posición articular]
-    B --> C[Ingresar pose cartesiana deseada]
-    C --> D[Calcular cinemática inversa]
-    D --> E[Validar soluciones mediante cinemática directa y límites]
-    E --> F{¿Existen soluciones válidas?}
-    F -- No --> G[Rechazar objetivo]
-    G --> C
-    F -- Sí --> H[Seleccionar solución más cercana]
-    H --> I{¿Confirmar movimiento?}
-    I -- No --> C
-    I -- Sí --> J[Generar trayectoria quíntica]
-    J --> K[Ejecutar movimiento y supervisar seguimiento]
-    K --> L[Consultar posición articular final]
-    L --> M[Estimar pose mediante cinemática directa]
-    M --> N[Calcular errores y guardar resultados]
-```
-
-### Códigos implementados
-
-- [Algoritmo de cinemática inversa](Actividad_12/cinematica_inversa.py)
-- [Control del manipulador mediante ROS 2](Actividad_12/actividad_12.py)
-- [Modelo cinemático para RViz](Actividad_12/cinematica_rviz.py)
-
-Para evaluar exclusivamente el algoritmo matemático, sin enviar comandos al robot:
-
-```bash
-python3 Actividad_12/cinematica_inversa.py
-```
-
-### Resultados experimentales
-
-Durante las pruebas se enviaron diferentes poses cartesianas al manipulador. La pose final se estimó aplicando el modelo de cinemática directa a las posiciones angulares reportadas por los actuadores.
-
-#### Comparación de poses deseadas y estimadas
-
-| Ensayo | Pose deseada (X, Y, Z, φ) | Pose estimada (X, Y, Z, φ) | Objetivo confirmado |
+| Configuración | XYZ del modelo DH (mm) | XYZ del modelo 3B (mm) | RPY del modelo DH (°) |
 |---|---|---|---|
-| 1 | (82, 30, 397, 20°) | (81.46, 30.03, 397.18, 19.94°) | Sí |
-| 2 | (147, 53, 352, 50°) | (150.13, 53.60, 349.41, 50.73°) | Sí |
-| 3 | (134, 77, 343, 60°) | (138.98, 79.01, 338.51, 61.58°) | No |
-| 4 | (99, 0, 391, 30°) | (103.99, -0.53, 388.79, 31.09°) | Sí |
-| 5 | (93, 33, 391, 30°) | (102.10, 35.87, 386.81, 32.26°) | No |
-| 6 | (-66, -24, 400, -20°) | (-71.60, -25.56, 398.55, -21.41°) | Sí |
-| 7 | (-147, 12, 365, -45°) | (-152.46, 11.73, 361.56, -46.63°) | Sí |
-| 8 | (0, 0, 412, 0°) | (-2.43, 0.17, 411.95, -1.47°) | No |
+| 1 | 0.00, 0.00, 412.55 | 0.31, 0.00, 418.54 | 0, 0, 0 |
+| 2 | 135.25, 63.07, 365.24 | 130.36, 60.64, 373.18 | 0, 25, 25 |
+| 3 | 91.22, −63.88, 379.91 | 88.72, −61.90, 386.87 | 0, 35, −35 |
+| 4 | 7.65, 87.47, 350.56 | 7.87, 86.40, 357.78 | 0, 60, 85 |
+| 5 | −9.62, −54.57, 380.42 | −9.09, −53.30, 387.65 | 0, −25, 80 |
 
-Las coordenadas cartesianas se expresan en milímetros y las orientaciones en grados.
+En HOME la diferencia de altura es 5.99 mm. Se obtiene al sumar las cuatro cotas de cada modelo, incluso con los ángulos exactamente en cero. Atribuirla a los motores confundiría una diferencia geométrica con un error de seguimiento.
 
-### Cálculo de errores
+Para reproducir la columna DH desde la raíz del laboratorio, sin publicar comandos, basta con ejecutar `python3 Actividad_11/cinematica_directa.py` e introducir `a7`.
 
-El error de posición cartesiana se determina mediante la distancia euclidiana entre la posición deseada y la posición estimada:
+## Actividad 12. De una pose cartesiana a los ángulos del brazo
 
-$$
-e_p=\sqrt{(x_d-x_e)^2+(y_d-y_e)^2+(z_d-z_e)^2}
-$$
+La entrada del [solucionador geométrico](Actividad_12/cinematica_inversa.py) es $(x,y,z,\phi)$. La orientación queda limitada a la inclinación $\phi$ en el plano del brazo. La apertura de la pinza se conserva. Para un mismo punto pueden existir varias posturas, de modo que también necesitamos conocer los ángulos actuales.
 
-El error de orientación se calcula mediante la diferencia angular normalizada entre las orientaciones deseada y estimada:
+1. **Orientar la base.** Calculamos $q_1=\operatorname{atan2}(y,x)$ y $r=\sqrt{x^2+y^2}$. También evaluamos la base girada 180° con radio negativo. Si el objetivo está sobre el eje de giro, conservamos el ángulo de la base. En el modelo 3B, primero restamos a $x$ el desplazamiento de 0.3125 mm.
+2. **Localizar la muñeca.** Restamos la proyección de la herramienta al objetivo. Las coordenadas relativas al hombro son $a=r-L_4\sin\phi$ y $b=z-L_1-L_4\cos\phi$.
+3. **Resolver el codo.** Aplicamos la ley de cosenos. Si $|D|>1$ más allá de la tolerancia numérica, esa rama queda fuera del alcance geométrico.
 
 $$
-e_{\phi}=|\operatorname{wrap}_{180}(\phi_d-\phi_e)|
+D=\frac{a^2+b^2-L_2^2-L_3^2}{2L_2L_3},
+\qquad q_3=\operatorname{atan2}\left(\pm\sqrt{1-D^2},D\right)
 $$
 
-| Ensayo | Error cartesiano (mm) | Error de orientación (°) |
-|---|---:|---:|
-| 1 | 0.572 | 0.059 |
-| 2 | 4.106 | 0.733 |
-| 3 | 6.998 | 1.584 |
-| 4 | 5.481 | 1.085 |
-| 5 | 10.421 | 2.258 |
-| 6 | 5.988 | 1.408 |
-| 7 | 6.459 | 1.628 |
-| 8 | 2.434 | 1.466 |
-
-### Resumen general de los ensayos
-
-Considerando la totalidad de los 28 registros almacenados durante la experimentación, se obtuvieron los siguientes resultados:
-
-| Indicador | Resultado |
-|---|---:|
-| Total de registros | 28 |
-| Objetivos articulares confirmados | 25 |
-| Objetivos no confirmados | 3 |
-| Porcentaje de confirmación | 89.29 % |
-| Error cartesiano medio | 3.235 mm |
-| Error cartesiano máximo | 10.421 mm |
-| Error de orientación medio | 0.687° |
-| Error de orientación máximo | 2.258° |
-
-- [Registro completo de resultados experimentales](Actividad_12/resultados_actividad_12.csv)
-
-### Evidencia experimental
-
-<!-- Insertar fotografías o videos del funcionamiento de la cinemática inversa -->
-
-### Análisis de resultados
-
-El algoritmo de cinemática inversa permitió determinar configuraciones articulares para diferentes posiciones y orientaciones cartesianas del efector final.
-
-De los 28 registros experimentales, 25 cumplieron el criterio de confirmación articular establecido en el programa, lo que representa un porcentaje de confirmación del 89.29 %.
-
-Las diferencias entre las poses deseadas y estimadas pueden estar asociadas con los errores de posicionamiento de los actuadores, la resolución de los sensores articulares y las limitaciones del sistema de control.
-
-Asimismo, pequeños errores angulares pueden amplificarse en el espacio cartesiano debido a las dimensiones geométricas del manipulador.
-
-Debe considerarse que la confirmación del objetivo se realiza en el espacio articular y que las posiciones cartesianas se estiman mediante el modelo cinemático. Por lo tanto, los resultados no constituyen una medición cartesiana independiente de la precisión absoluta del robot.
-
-## Actividad 13. Enseñanza y reproducción secuencial de poses (Teach and Repeat)
-
-Se desarrolló una aplicación mediante Python y ROS 2 que permite enseñar, almacenar y reproducir configuraciones articulares del manipulador Phantom X Pincher X100, implementando el principio de programación por enseñanza y repetición (Teach and Repeat).
-
-El sistema permite posicionar el manipulador mediante la interfaz de control articular, registrar las posiciones alcanzadas y ejecutar posteriormente una secuencia automática de movimientos sin necesidad de introducir manualmente los valores angulares.
-
-### Enseñanza y almacenamiento de poses
-
-Cada pose se representa mediante un vector de cinco posiciones articulares:
+Los dos signos representan las alternativas de codo arriba y abajo, identificadas en el programa por el signo de $q_3$. Cuando la raíz vale cero, las dos soluciones coinciden. Para completar cada postura calculamos los ángulos restantes.
 
 $$
-\mathbf{q}=[q_1,q_2,q_3,q_4,q_5]^T
+q_2=\operatorname{atan2}(a,b)-\operatorname{atan2}(L_3\sin q_3,L_2+L_3\cos q_3),
+\qquad q_4=\phi-q_2-q_3
 $$
 
-Donde las variables corresponden a la base, hombro, codo, muñeca y pinza, respectivamente.
+Comprobamos los límites y reconstruimos la pose por cinemática directa. Entre las soluciones válidas elegimos la más cercana en espacio articular. Si ninguna supera los filtros, el programa informa que no hay solución admisible. Esto puede ocurrir incluso si el punto está dentro del alcance geométrico.
 
-El procedimiento de enseñanza consiste en:
+### Ejecución y confirmación de la pose
 
-1. Posicionar el manipulador mediante la interfaz de control articular.
-2. Consultar las posiciones articulares actuales.
-3. Asignar un nombre a la pose.
-4. Verificar que el manipulador se encuentra en reposo.
-5. Almacenar la configuración en un archivo YAML.
-6. Repetir el procedimiento para las demás poses.
+Los dos nodos generan una transición quíntica de 5 s a 10 Hz. Antes del movimiento revisan el desplazamiento máximo de 50° por eje y durante la ejecución supervisan el error de seguimiento con un umbral de 5°. Al terminar esperan hasta 10 s para confirmar la postura. **El programa compartido usa una tolerancia final de 1° y el del 3B usa 2.5°.** Esta diferencia también afecta la comparación entre series.
 
-Las configuraciones almacenadas pueden recuperarse en posteriores ejecuciones del programa.
+### Resultados de las dos implementaciones
 
-### Interfaz de usuario
+El [nodo compartido](Actividad_12/actividad_12.py) y la [versión del 3B](phantom_ws/scripts/actividad_12.py) utilizan distintas fuentes de estado y cotas. Para cada fila del CSV reconstruimos el TCP desde los ángulos reportados mediante la función directa correspondiente. Así pudimos identificar qué modelo explica cada registro.
 
-Se implementó un menú interactivo desde la terminal que proporciona las siguientes funcionalidades:
+| Serie | $L_1,L_2,L_3,L_4$ (mm) | Llegadas confirmadas | Error medio de posición | Máximo | Error medio de inclinación |
+|---|---|---:|---:|---:|---:|
+| [Actividad 12](Actividad_12/resultados_actividad_12.csv) | 129.77, 104.74, 104.50, 73.54 | 25 de 28 | 3.235 mm | 10.421 mm | 0.687° |
+| [Espacio de trabajo 3B](phantom_ws/scripts/resultados_actividad_12.csv) | 146, 99.50, 99.50, 73.54 | 3 de 3 | 4.701 mm | 8.007 mm | 1.336° |
 
-| Opción | Funcionalidad |
-| :---: | :--- |
-| 1 | Consultar la posición articular actual |
-| 2 | Guardar una nueva pose |
-| 3 | Mostrar las poses almacenadas |
-| 4 | Ejecutar una pose individual |
-| 5 | Reproducir todas las poses secuencialmente |
-| 6 | Modificar el tiempo de transición |
-| 7 | Eliminar una pose |
-| 8 | Eliminar todas las poses |
-| 9 | Finalizar el programa |
+En la serie del 3B se repitió el objetivo $(130.36,60.64,373.18)$ mm con 25° de inclinación. En la primera ejecución el error estimado fue de 0.303 mm y en la segunda de 5.794 mm. Ambas quedaron confirmadas. La llegada se decide en espacio articular y varias desviaciones pequeñas pueden acumularse en la punta del brazo.
 
-### Planificación del movimiento articular
+La serie corta contiene solo dos objetivos distintos. Por eso evitamos usar sus tres confirmaciones para comparar la precisión de los dos modelos. Además, las coordenadas proceden de las lecturas articulares y la geometría elegida. Medir la precisión absoluta requeriría una referencia externa de la herramienta. [Consultar los 31 registros](INFORME.md#inversa).
 
-Para realizar la transición entre dos configuraciones articulares se calcula el desplazamiento angular requerido por cada articulación:
+<a id="aplicaciones"></a>
 
-$$
-\Delta q_i=|q_{i,f}-q_{i,0}|
-$$
+## Actividad 13. Enseñanza y reproducción de poses
 
-A partir del tiempo de transición seleccionado se determina la velocidad articular correspondiente:
-
-$$
-\omega_i=\frac{\Delta q_i}{T}
-$$
-
-Cuando alguna articulación requiere una velocidad superior al límite configurado, el programa aumenta automáticamente el tiempo de transición.
-
-De esta manera, se busca coordinar la llegada de las articulaciones a la configuración objetivo, aprovechando el control interno de posición y velocidad de los servomotores DYNAMIXEL.
-
-### Parámetros de funcionamiento
-
-| Parámetro | Valor |
-| :--- | :---: |
-| Tiempo de transición predeterminado | 5 s |
-| Tiempo mínimo solicitado | 3 s |
-| Velocidad máxima en el robot físico | 12°/s |
-| Velocidad máxima en simulación | 35°/s |
-| Tolerancia de posicionamiento articular | 2° |
-| Tiempo adicional de espera | 5 s |
-| Margen de velocidad | 95 % |
-
-### Implementación mediante ROS 2
-
-El programa establece comunicación con el controlador del manipulador mediante los siguientes tópicos:
-
-| Tópico | Funcionalidad |
-| :--- | :--- |
-| `/pincher/joint_states_raw` | Recepción de las posiciones articulares actuales |
-| `/pincher/teach_command` | Envío de posiciones objetivo y velocidades articulares |
-| `/pincher/teach_ack` | Confirmación de recepción y aceptación de comandos |
-
-Adicionalmente, el programa consulta los parámetros del controlador para identificar automáticamente si se está trabajando con el manipulador físico o en simulación.
-
-### Supervisión y validación del movimiento
-
-Durante la reproducción de las poses se supervisa continuamente la diferencia entre las posiciones articulares deseadas y las medidas:
-
-$$
-e_i=|q_{i,d}-q_{i,m}|
-$$
-
-El error máximo de posicionamiento se determina mediante:
-
-$$
-e_{\max}=\max(e_1,e_2,e_3,e_4,e_5)
-$$
-
-Una configuración se considera alcanzada cuando el error máximo es inferior o igual a 2° durante cinco lecturas consecutivas y se ha completado el tiempo de transición planificado.
-
-El programa también incorpora verificaciones de límites articulares, retroalimentación, progreso del movimiento y detención voluntaria mediante la tecla `Q`.
-
-### Diagrama de flujo
+En el [programa de enseñanza](Actividad_13/actividad_13.py) una pose es una lista de cinco ángulos con un nombre único. Al guardarla, el nodo toma la lectura articular actual. Así la secuencia conserva la postura que reportó el controlador, incluso si hubo una pequeña diferencia frente a la consigna.
 
 ```mermaid
-flowchart TD
-    A[Inicio] --> B[Inicializar ROS 2]
-    B --> C[Consultar posiciones articulares]
-    C --> D[Menú interactivo]
-    D --> E[Enseñar pose]
-    E --> F[Almacenar configuración en YAML]
-    F --> D
-    D --> G[Reproducir secuencia]
-    G --> H[Planificar tiempo y velocidades]
-    H --> I[Validar y confirmar ejecución]
-    I --> J[Enviar configuración objetivo]
-    J --> K[Supervisar movimiento]
-    K --> L{¿Pose alcanzada?}
-    L -- No --> M[Detener secuencia y solicitar retención]
-    L -- Sí --> N[Registrar resultados]
-    N --> O{¿Existen más poses?}
-    O -- Sí --> H
-    O -- No --> D
-    M --> D
-    D --> P[Finalizar programa]
+flowchart LR
+    A[Leer las cinco articulaciones] --> B[Validar nombre y límites]
+    B --> C[Guardar pose en YAML]
+    C --> D{Otra pose}
+    D -->|Sí| A
+    D -->|No| E[Planificar tiempos y velocidades]
+    E --> F[Solicitar confirmación y reproducir]
+    F --> G{Llegó a la pose}
+    G -->|Sí| H[Siguiente pose o fin]
+    G -->|Interrupción o fallo| I[Detener secuencia]
 ```
 
-### Código implementado
+El menú permite consultar, guardar, listar y eliminar poses, ejecutar una sola o recorrerlas en el orden de registro. La tecla **Q** interrumpe la reproducción. El archivo `poses_actividad_13.yaml` conserva los nombres de las articulaciones, las unidades, el tiempo de transición y la secuencia. El programa rechaza nombres vacíos o duplicados al leer el archivo.
 
-- [Código de enseñanza y reproducción de poses](Actividad_13/actividad_13.py)
-
-Para iniciar la aplicación, con el controlador ROS 2 correspondiente previamente iniciado, se ejecuta:
-
-```bash
-python3 Actividad_13/actividad_13.py
-```
-
-El programa genera los siguientes archivos:
-
-- `poses_actividad_13.yaml`: almacenamiento de las configuraciones articulares enseñadas.
-- `resultados_actividad_13_v2.csv`: registro de posiciones deseadas, posiciones medidas, errores articulares, tiempos de ejecución y confirmación de las poses.
-
-### Evidencia experimental
-
-En el siguiente video se presenta la reproducción automática de una secuencia de poses previamente enseñadas al manipulador físico Phantom X Pincher X100.
-
-- [Ver video de ejecución secuencial de poses](https://drive.google.com/file/d/16hH8gpBMndPhnZaZyrMR0ExooaOt2L3Z/view?usp=sharing)
-
-### Análisis de resultados
-
-La implementación del método Teach and Repeat permite simplificar la programación del manipulador mediante la enseñanza directa de configuraciones articulares y su posterior reproducción automática.
-
-El almacenamiento de las poses en un archivo YAML permite reutilizar las secuencias de movimiento, mientras que la planificación de velocidades y la supervisión de los errores articulares permiten verificar el cumplimiento de las configuraciones objetivo.
-
-Esta metodología constituye una aproximación a los sistemas de programación por enseñanza utilizados en manipuladores industriales, en los cuales se registran posiciones de trabajo para su posterior ejecución repetitiva.
-## Actividad 14. Trazado de figuras geométricas
-
-Se desarrolló una rutina de generación y seguimiento de trayectorias cartesianas integrando los conceptos de interpolación quíntica, cinemática directa y cinemática inversa estudiados en las actividades anteriores.
-
-La implementación permite seleccionar y ejecutar el trazado de tres figuras geométricas en el entorno virtual RViz:
-
-- Cuadrado.
-- Triángulo equilátero.
-- Círculo.
-
-### Modelo cinemático del robot virtual
-
-Para garantizar la correspondencia entre las posiciones cartesianas calculadas y las transformaciones del modelo URDF utilizado en RViz, se emplearon los siguientes parámetros geométricos:
-
-| Parámetro | Dimensión (mm) |
-|---|---:|
-| L1 | 54.00 |
-| L2 | 99.50 |
-| L3 | 99.50 |
-| L4 | 83.50 |
-
-Estos parámetros corresponden al modelo virtual y a su sistema de referencia, por lo que presentan diferencias respecto a las dimensiones empleadas en el modelo del manipulador físico.
-
-La posición del TCP se consulta mediante las transformaciones TF de ROS 2 entre los siguientes sistemas de referencia:
-
-- Base: `phantomx_pincher_arm_base_link`.
-- Efector final: `phantomx_pincher_end_effector`.
-
-### Parámetros de las figuras
-
-Las tres figuras se definieron sobre un plano horizontal, manteniendo constante la altura y la orientación de la herramienta.
-
-| Parámetro | Valor |
-|---|---:|
-| Centro en X | 150 mm |
-| Centro en Y | 0 mm |
-| Altura Z | 274 mm |
-| Inclinación del efector final | 45° |
-| Periodo nominal de actualización | 0.05 s |
-| Frecuencia nominal de actualización | 20 Hz |
-
-| Figura | Dimensión característica | Tiempo de trazado | Puntos de referencia |
-|---|---|---:|---:|
-| Cuadrado | Lado de 40 mm | 16 s | 321 |
-| Triángulo equilátero | Lado de 34 mm | 12 s | 241 |
-| Círculo | Radio de 20 mm | 16 s | 321 |
-
-### Generación de trayectorias cartesianas
-
-Para el trazado del cuadrado y del triángulo se realiza una interpolación quíntica entre los vértices consecutivos de cada figura.
-
-Dados dos puntos cartesianos consecutivos, la trayectoria se define mediante:
+Para cada tramo se toma el eje de mayor desplazamiento. Si el tiempo solicitado obligara a superar el 95 % de la velocidad configurada, se prolonga la transición y se recalculan las velocidades de los cinco ejes.
 
 $$
-P(t)=P_A+s(t)(P_B-P_A)
+T=\max\left(T_{\mathrm{pedido}},\frac{\max_i|\Delta q_i|}{0.95\,v_{\max}}\right),
+\qquad v_i=\frac{|\Delta q_i|}{T}
 $$
 
-Donde el factor de interpolación está dado por:
+El valor inicial es 5 s y el mínimo solicitado es 3 s. El planificador usa 12°/s para el modo físico y 35°/s para simulación. Por ejemplo, un desplazamiento de 60° en modo físico pide al menos 5.26 s, aun si el usuario solicita 5 s.
+
+El nodo recibe `/pincher/joint_states_raw`, publica `/pincher/teach_command` y espera la respuesta de `/pincher/teach_ack`. Estas interfaces de enseñanza requieren el controlador empleado en la práctica. El controlador básico del 3B no implementa ese intercambio. El [video de reproducción de poses](https://drive.google.com/file/d/16hH8gpBMndPhnZaZyrMR0ExooaOt2L3Z/view?usp=sharing) muestra la ejecución. Sin el YAML de la sesión no podemos reconstruir los valores de las ocho poses solicitadas en la guía.
+
+## Actividad 14. Trazado virtual en RViz
+
+El [generador de puntos](Actividad_14/trazado_figura.py) fija el centro en $(150,0,274)$ mm y la inclinación en 45°. El [programa de trazado](Actividad_14/trazado_ros_figuras_home.py) aproxima la herramienta al primer punto, recorre la figura y regresa a HOME. Para cada referencia resuelve la [inversa del modelo virtual](Actividad_12/cinematica_rviz.py), con longitudes de 54, 99.5, 99.5 y 83.5 mm. Este tercer conjunto de cotas corresponde al modelo de trazado.
+
+En el cuadrado y el triángulo interpolamos entre vértices consecutivos. En el círculo variamos el ángulo de 180° a 540° para dar una vuelta desde el extremo izquierdo. El radio es de 20 mm. La referencia se actualiza cada 0.05 s y el marcador de RViz se publica en `/actividad14/trazado`.
+
+El programa obtiene la posición virtual mediante la transformación TF entre `phantomx_pincher_arm_base_link` y `phantomx_pincher_end_effector`. En cada muestra calcula la distancia tridimensional $e=\lVert p_{\mathrm{ref}}-p_{\mathrm{TF}}\rVert_2$. Las gráficas de la izquierda permiten ver el contorno en XY. Las de la derecha muestran cuándo se separó la trayectoria de la referencia, incluida la componente vertical.
+
+| Figura | Tamaño | Tiempo nominal | Puntos pedidos | Muestras TF | RMSE | Máximo |
+|---|---|---:|---:|---:|---:|---:|
+| Cuadrado | Lado 40 mm | 16 s | 321 | 210 | 0.660 mm | 1.274 mm |
+| Triángulo equilátero | Lado 34 mm | 12 s | 241 | 169 | 0.595 mm | 1.101 mm |
+| Círculo | Radio 20 mm | 16 s | 321 | 207 | 0.645 mm | 1.474 mm |
+
+### Cuadrado
+
+<img src="Actividad_14/resultados_actividad14/cuadrado_20261212_172157_482036/comparacion_xy.png" alt="Cuadrado en el plano XY" width="48%"> <img src="Actividad_14/resultados_actividad14/cuadrado_20261212_172157_482036/error_cartesiano.png" alt="Cuadrado, error espacial en el tiempo" width="48%">
+
+### Triángulo
+
+<img src="Actividad_14/resultados_actividad14/triangulo_20261212_170545_483646/comparacion_xy.png" alt="Triángulo en el plano XY" width="48%"> <img src="Actividad_14/resultados_actividad14/triangulo_20261212_170545_483646/error_cartesiano.png" alt="Triángulo, error espacial en el tiempo" width="48%">
+
+### Círculo
+
+<img src="Actividad_14/resultados_actividad14/circulo_20261212_172311_160954/comparacion_xy.png" alt="Círculo en el plano XY" width="48%"> <img src="Actividad_14/resultados_actividad14/circulo_20261212_172311_160954/error_cartesiano.png" alt="Círculo, error espacial en el tiempo" width="48%">
+
+El triángulo tuvo el menor RMSE de los tres trazados seleccionados. El círculo presentó el mayor pico, aunque su RMSE fue menor que el del cuadrado. El número de muestras TF difiere del número de órdenes, por lo que calculamos los errores usando los pares de referencia y posición de cada fila de `trazado_tf.csv`.
+
+La evidencia de esta actividad consiste en las gráficas y los [seis registros de simulación](INFORME.md#trazados). Los resultados describen el seguimiento virtual. Las [instrucciones de RViz](Actividad_14/README.md) especifican los marcos y el tópico requeridos para reproducirlo.
+
+## Actividad 15. Coreografía de «Pedro»
+
+En [coreografia_pedro.py](phantom_ws/scripts/coreografia_pedro.py) usamos el pulso musical como referencia común para los cinco motores. El [audio](phantom_ws/scripts/Audio_pedro.mp3) tiene un tempo de 151 pulsos por minuto. Cada pulso dura $60/151\approx0.397$ s y el primero está situado a 0.18 s del inicio. Con 306 pulsos, la rutina dura aproximadamente **121.8 s**.
+
+En cada sección asignamos a cada motor un centro $c$, una amplitud $A$, un periodo $P$ en pulsos y una fase $\delta$. Para el pulso local $b$ la referencia es
 
 $$
-s(t)=10u^3-15u^4+6u^5
+q(b)=c+A\cos\left(2\pi\left(\frac{b}{P}+\delta\right)\right).
 $$
 
-$$
-u=\frac{t}{T}
-$$
-
-Este procedimiento permite generar referencias con velocidad y aceleración nulas en los extremos de cada segmento.
-
-Para el círculo se emplea una parametrización angular:
-
-$$
-x=x_c+R\cos(\theta)
-$$
-
-$$
-y=y_c+R\sin(\theta)
-$$
-
-$$
-z=z_c
-$$
-
-Con una variación angular definida mediante:
-
-$$
-\theta(t)=\pi+2\pi s(t)
-$$
-
-De esta manera, el círculo se recorre de forma continua, sin realizar paradas en cada punto de su discretización.
-
-Para cada punto cartesiano generado se calcula la configuración articular correspondiente mediante cinemática inversa, verificando los límites articulares, la continuidad del movimiento y la solución obtenida mediante cinemática directa.
-
-### Implementación en ROS 2 y RViz
-
-El programa realiza las siguientes operaciones:
-
-1. Verificación del funcionamiento del controlador en modo virtual.
-2. Selección de la figura geométrica.
-3. Generación y validación de la trayectoria cartesiana.
-4. Aproximación al punto inicial mediante interpolación articular quíntica.
-5. Ejecución del trazado.
-6. Registro de las posiciones del TCP mediante TF.
-7. Generación de gráficas y archivos CSV.
-8. Retorno a la posición HOME.
-
-La aproximación inicial y el retorno a HOME tienen una duración nominal de 5 segundos cada uno.
-
-Para visualizar el trazado se utilizaron mensajes de tipo `MarkerArray`, publicados en el tópico:
-
-`/actividad14/trazado`
-
-Los elementos visualizados en RViz corresponden a:
-
-- Línea gris: contorno de la figura de referencia.
-- Línea verde: trayectoria recorrida por el TCP.
-- Punto rojo: posición instantánea del efector final.
-
-### Diagrama de flujo
-
-```mermaid
-flowchart TD
-    A[Inicio] --> B[Verificar controlador virtual]
-    B --> C[Seleccionar figura]
-    C --> D[Generar trayectoria cartesiana]
-    D --> E[Calcular cinemática inversa]
-    E --> F[Validar trayectoria]
-    F --> G[Aproximación al punto inicial]
-    G --> H[Ejecutar trazado]
-    H --> I[Registrar posiciones mediante TF]
-    I --> J[Guardar resultados y gráficas]
-    J --> K[Retorno a HOME]
-    K --> L[Fin]
-```
-
-### Códigos implementados
-
-- [Generación de trayectorias cartesianas](Actividad_14/trazado_figura.py)
-- [Implementación del trazado mediante ROS 2](Actividad_14/trazado_ros.py)
-- [Selección y trazado de figuras](Actividad_14/trazado_ros_figuras.py)
-- [Versión final con retorno a HOME](Actividad_14/trazado_ros_figuras_home.py)
-
-Las instrucciones complementarias de ejecución se encuentran en el [README de la actividad](Actividad_14/README.md).
-
-### Resultados obtenidos
-
-#### Trazado del cuadrado
-
-<p align="center">
-  <img src="Actividad_14/resultados_actividad14/cuadrado_20261212_172157_482036/comparacion_xy.png" width="400">
-  <img src="Actividad_14/resultados_actividad14/cuadrado_20261212_172157_482036/error_cartesiano.png" width="400">
-</p>
-
-#### Trazado del triángulo equilátero
-
-<p align="center">
-  <img src="Actividad_14/resultados_actividad14/triangulo_20261212_170545_483646/comparacion_xy.png" width="400">
-  <img src="Actividad_14/resultados_actividad14/triangulo_20261212_170545_483646/error_cartesiano.png" width="400">
-</p>
-
-#### Trazado del círculo
-
-<p align="center">
-  <img src="Actividad_14/resultados_actividad14/circulo_20261212_172311_160954/comparacion_xy.png" width="400">
-  <img src="Actividad_14/resultados_actividad14/circulo_20261212_172311_160954/error_cartesiano.png" width="400">
-</p>
-
-### Error de seguimiento cartesiano
-
-Para evaluar la correspondencia entre la trayectoria deseada y la trayectoria recorrida por el manipulador virtual, se calculó el error cartesiano instantáneo:
-
-$$
-e(t)=\sqrt{(x_d-x_{\mathrm{TF}})^2+(y_d-y_{\mathrm{TF}})^2+(z_d-z_{\mathrm{TF}})^2}
-$$
-
-El desempeño general de cada trayectoria se cuantificó mediante el RMSE cartesiano:
-
-$$
-RMSE=\sqrt{\frac{1}{N}\sum_{k=1}^{N}e_k^2}
-$$
-
-| Figura | Puntos de referencia | Muestras TF | RMSE (mm) | Error máximo (mm) |
-|---|---:|---:|---:|---:|
-| Cuadrado | 321 | 210 | 0.660 | 1.274 |
-| Triángulo equilátero | 241 | 169 | 0.595 | 1.101 |
-| Círculo | 321 | 207 | 0.645 | 1.474 |
-
-El número de muestras TF es diferente al número de puntos de referencia debido a la frecuencia efectiva de actualización de las transformaciones en ROS 2.
-
-### Archivos de resultados
-
-- [Resultados del cuadrado](Actividad_14/resultados_actividad14/cuadrado_20261212_172157_482036/)
-- [Resultados del triángulo](Actividad_14/resultados_actividad14/triangulo_20261212_170545_483646/)
-- [Resultados del círculo](Actividad_14/resultados_actividad14/circulo_20261212_172311_160954/)
-
-### Evidencia del funcionamiento en RViz
-
-<!-- Insertar capturas o videos del trazado de las figuras en RViz -->
-
-### Análisis de resultados
-
-Las tres figuras geométricas presentaron errores RMSE inferiores a 0.7 mm, evidenciando una correspondencia adecuada entre las trayectorias de referencia y las posiciones del efector final reportadas mediante TF.
-
-El trazado triangular obtuvo el menor RMSE, mientras que el círculo presentó el mayor error cartesiano instantáneo.
-
-La implementación permitió integrar la generación de trayectorias cartesianas con la resolución sucesiva de la cinemática inversa, obteniendo movimientos coordinados de las articulaciones.
-
-Finalmente, se incorporó una etapa de retorno a HOME mediante interpolación quíntica, sin incluir dicho desplazamiento dentro del registro del contorno de la figura.
-
-Los resultados corresponden al funcionamiento del manipulador virtual y no representan una medición experimental de la precisión del robot físico.
-
-## Actividad 15. Coreografía del manipulador
-
-Como actividad final se desarrolló una coreografía sincronizando los movimientos de sus cinco articulaciones con el ritmo de una pieza musical.
-
-La implementación integra los conceptos de movimiento simultáneo, generación de trayectorias periódicas, restricciones articulares y cinemática directa estudiados durante el laboratorio.
-
-### Parámetros de sincronización musical
-
-Para la coreografía se seleccionó la canción Pedro, utilizando su estructura rítmica para definir diferentes patrones de movimiento articular.
-
-| Parámetro | Valor |
-|---|---:|
-| Tempo musical | 151 BPM |
-| Duración de un pulso | 0.397 s |
-| Número de pulsos | 306 |
-| Duración de la coreografía | 121.8 s |
-| Frecuencia nominal de envío de comandos | 20 Hz |
-| Articulaciones controladas | 5 |
-
-La duración de cada pulso musical se calcula mediante:
-
-$$
-T_b=\frac{60}{BPM}
-$$
-
-El pulso musical correspondiente a un instante determinado se obtiene mediante:
-
-$$
-b(t)=\frac{t-t_0}{T_b}
-$$
-
-Donde $t_0$ corresponde al desfase inicial utilizado para sincronizar los movimientos con el audio.
-
-### Generación de los movimientos articulares
-
-Cada articulación realiza movimientos periódicos definidos mediante una función cosenoidal:
-
-$$
-q_i(b)=c_i+A_i\cos\left(2\pi\left(\frac{b-b_k}{P_i}+\varphi_i\right)\right)
-$$
-
-Donde:
-
-- $c_i$: posición angular central.
-- $A_i$: amplitud del movimiento.
-- $P_i$: periodo expresado en pulsos musicales.
-- $\varphi_i$: desfase de la articulación.
-- $b_k$: pulso inicial de la sección musical.
-- $b$: pulso musical actual.
-
-La variación de estos parámetros permite generar diferentes patrones de movimiento, coordinando las articulaciones según la intensidad y estructura de la canción.
-
-### Estructura de la coreografía
-
-| Sección | Pulso inicial | Tiempo aproximado (s) |
-|---|---:|---:|
-| Introducción | 0 | 0.18 |
-| Verso 1 | 40 | 16.07 |
-| Estribillo 1 | 106 | 42.30 |
-| Pausa | 137 | 54.62 |
-| Continuación del estribillo | 138.4 | 55.17 |
-| Verso 2 | 169.2 | 67.41 |
-| Calma | 211 | 84.02 |
-| Subida | 232 | 92.37 |
-| Estribillo final | 238 | 94.75 |
-| Fin | 306 | 121.77 |
-
-Para evitar cambios abruptos entre las diferentes secciones, se implementó una función de transición suave:
-
-$$
-w(u)=3u^2-2u^3
-$$
-
-La combinación entre dos patrones consecutivos se realiza mediante:
-
-$$
-q=(1-w)q_{\mathrm{anterior}}+wq_{\mathrm{nuevo}}
-$$
-
-También se incorporaron transiciones graduales desde y hacia la posición HOME al inicio y al final de la coreografía.
-
-### Validación de las trayectorias articulares
-
-Antes de ejecutar la coreografía, el programa evalúa las referencias articulares generadas, verificando los intervalos de posición, las velocidades máximas de las referencias y la altura estimada del TCP.
-
-Los resultados de la validación matemática fueron:
-
-| Articulación | Posición mínima (°) | Posición máxima (°) | Velocidad máxima calculada (°/s) | Límite de velocidad configurado (°/s) |
-|---|---:|---:|---:|---:|
-| Base | -32 | 32 | 126.3 | 150 |
-| Hombro | -5 | 20 | 94.3 | 150 |
-| Codo | -6 | 22 | 110.0 | 150 |
-| Muñeca | -18 | 18 | 141.4 | 150 |
-| Pinza | -15 | 30 | 210.1 | 220 |
-
-La referencia de la pinza se limita automáticamente a su intervalo articular permitido.
-
-Adicionalmente, mediante el modelo de cinemática directa incorporado en el código se verificó una altura mínima estimada del efector final de 309 mm, superior al umbral de 150 mm configurado para esta rutina.
-
-La validación matemática de las referencias no reemplaza la verificación física de posibles colisiones.
-
-### Trayectorias articulares programadas
-
-<p align="center">
-  <img src="Actividad_15/coreografia.png" width="900">
-</p>
-
-La figura presenta las referencias angulares de las cinco articulaciones durante la coreografía. Las líneas verticales indican las transiciones entre las diferentes secciones musicales.
-
-### Implementación mediante ROS 2
-
-El programa se encarga de reproducir el audio y publicar las posiciones articulares correspondientes al instante musical actual.
-
-Para ello, se utilizaron las siguientes interfaces de comunicación:
-
-| Interfaz | Función |
-|---|---|
-| `/pincher/command` | Envío de referencias articulares |
-| `/pincher/profile_velocity` | Configuración del parámetro de velocidad |
-| `/pincher/torque_enable` | Habilitación del torque |
-
-### Diagrama de flujo
-
-```mermaid
-flowchart TD
-    A[Inicio] --> B[Generar referencias de la coreografía]
-    B --> C[Validar referencias articulares]
-    C --> D{¿Validación correcta?}
-    D -- No --> E[Cancelar ejecución]
-    D -- Sí --> F[Enviar posición HOME]
-    F --> G[Iniciar reproducción musical]
-    G --> H[Calcular pulso musical actual]
-    H --> I[Generar posiciones articulares]
-    I --> J[Enviar comandos mediante ROS 2]
-    J --> K{¿Finalizó la coreografía?}
-    K -- No --> H
-    K -- Sí --> L[Retorno a HOME]
-    L --> M[Fin]
-```
-
-### Código implementado
-
-- [Código de la coreografía](Actividad_15/coreografia_pedro.py)
-
-El programa dispone de un modo de validación matemática que permite generar las gráficas sin necesidad de establecer comunicación con el manipulador:
+El cambio de sección combina el patrón anterior y el siguiente con el peso $w(u)=3u^2-2u^3$. Así, el primer estribillo amplía el recorrido de la base y la pausa del pulso 137 mantiene la postura $(0,8,8,5,30)°$ antes de retomar el ritmo. La entrada y la salida tienen rampas de siete y ocho pulsos, respectivamente.
+
+| Instante aproximado | Evento programado |
+|---:|---|
+| 0.18 s | Comienza la introducción desde HOME. |
+| 16.07 s | Entra el primer verso. |
+| 42.30 s | Aumenta la amplitud en el estribillo. |
+| 54.62 a 55.17 s | Se introduce la pausa y se retoma el estribillo. |
+| 67.41 s | El segundo verso cambia el patrón de la base. |
+| 84.02 a 94.75 s | Se reduce el movimiento y se prepara el estribillo final. |
+| 121.77 s | Termina el regreso a HOME. |
+
+![Ángulos programados para las cinco articulaciones a lo largo de la canción](Actividad_15/coreografia.png)
+
+La validación numérica muestrea la trayectoria a 20 Hz. Para repetirla sin activar ROS 2 ni enviar órdenes al robot, el programa ofrece el modo `--probar`. Este modo requiere Matplotlib para generar la gráfica.
 
 ```bash
 python3 Actividad_15/coreografia_pedro.py --probar
 ```
 
-### Evidencia experimental
+| Articulación | Intervalo programado | Pico calculado | Límite de velocidad del programa |
+|---|---:|---:|---:|
+| Base | −32° a 32° | 126.3°/s | 150°/s |
+| Hombro | −5° a 20° | 94.3°/s | 150°/s |
+| Codo | −6° a 22° | 110.0°/s | 150°/s |
+| Muñeca | −18° a 18° | 141.4°/s | 150°/s |
+| Pinza | −15° a 30° | 210.1°/s | 220°/s |
 
-En el siguiente video se presenta la ejecución de la coreografía del manipulador físico, mediante movimientos articulares coordinados y sincronizados con la música.
+El validador detectó que la señal original de la pinza sobrepasaba el máximo angular programado y la recortó a 30°. Los picos de la tabla corresponden a las consignas después del recorte. La rutina calcula una altura mínima de 309 mm con su propia referencia vertical de 44.17 mm. Ese valor pertenece al chequeo interno de la coreografía y no se compara directamente con las alturas de la actividad 11.
 
-- [Ver video de funcionamiento de la coreografía](https://drive.google.com/file/d/1hAZz-Waw5WBRj5BXb9lqKhkHp7jtGzi2/view?usp=sharing)
+[Ver la ejecución de la coreografía](https://drive.google.com/file/d/1hAZz-Waw5WBRj5BXb9lqKhkHp7jtGzi2/view?usp=sharing)
 
-### Análisis de resultados
+## Conclusiones del grupo 3B
 
-La rutina desarrollada permite coordinar las cinco articulaciones del manipulador a partir de una referencia temporal común, utilizando el ritmo musical como variable de sincronización.
+- **Calibración.** El ajuste de la muñeca redujo el sesgo de 0.393° a 0.053°. El hombro mostró por qué también hay que revisar los extremos del intervalo, pues su error máximo aumentó después de la corrección.
+- **Seguimiento.** Los perfiles lineal y quíntico terminaron con el mismo error por eje. Durante el movimiento, la base tuvo 3.449° más de RMSE con la quíntica. Para elegir una interpolación conviene evaluar la velocidad exigida en el tramo central además de la suavidad al arrancar y frenar.
+- **Cinemática.** Pudimos reconstruir las 31 posiciones estimadas de la actividad 12 al usar las cotas propias de cada serie. Para contrastar esos resultados con el movimiento físico hay que fijar primero el mismo origen, la misma herramienta y una medición independiente del TCP.
 
-La incorporación de movimientos periódicos con diferentes amplitudes y fases permite obtener una variedad de patrones articulares, mientras que las transiciones suaves reducen los cambios abruptos entre las secciones de la coreografía.
+<!-- Conclusiones individuales de la guía. Añadir aquí las reflexiones personales de Emmanuel y Samuel antes de entregar. -->
 
-Con una duración aproximada de 122 segundos, la trayectoria programada supera la duración mínima de 45 segundos requerida.
+## Material de consulta
 
-La actividad integra los conocimientos adquiridos durante el laboratorio y demuestra la aplicación de ROS 2 para la programación de movimientos coordinados y sincronizados de un manipulador robótico.
-
-
+[Especificaciones del PhantomX Pincher](PhantomXPincherSpecifications-Toquica.pdf) · [Ficha del PincherX-100](PincherX-100.pdf) · [Anexo de mediciones y registros](INFORME.md)
