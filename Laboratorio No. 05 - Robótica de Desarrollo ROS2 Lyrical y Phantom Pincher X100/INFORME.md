@@ -5,7 +5,7 @@ Para observar el resultado final del laboratorio y su implementación en el robo
 
 ## Actividad 1. Preparación del robot
 
-Para el desarrollo del laboratorio se utiliza el manipulador Phantom X Pincher X100, equipado con cinco servomotores DYNAMIXEL AX-12A, mediante los cuales se controlan las cuatro articulaciones del brazo robótico y el mecanismo de apertura y cierre de la pinza.
+Para el desarrollo del laboratorio se utiliza el manipulador Phantom Pincher X, equipado con cinco servomotores DYNAMIXEL AX-12A, mediante los cuales se controlan las cuatro articulaciones del brazo robótico y el mecanismo de apertura y cierre de la pinza.
 
 El entorno de trabajo está compuesto por Ubuntu 26.04 LTS, ROS 2 Lyrical Luth y RViz, utilizando los paquetes proporcionados por el Laboratorio de Sistemas Inteligentes y Robótica (LabSIR).
 
