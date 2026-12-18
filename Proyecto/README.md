@@ -752,7 +752,7 @@ La interfaz se desarrolló en Python con Tkinter y comunicación ROS 2 a través
 
 ![Captura del Teach Pendant en modo de control manual mostrando los deslizantes articulares, posición cartesiana, HOME y estado de conexión](imagenes/teach_pendant_manual.png)
 
-*Figura 16. Incorporar la captura real del modo manual. Identificar los controles articulares y cartesianos, el modo virtual/real y la función HOME.*
+* Modo manual teach pendant.*
 
 | Funcionalidad | Descripción |
 |---|---|
