@@ -947,15 +947,11 @@ La siguiente plantilla sirve para registrar resultados sin inventar valores:
 
 *Figura 25. Recogida exitosa de una pieza de PVC durante la prueba con el manipulador físico.*
 
-| Evidencia en video | Qué debe demostrar | Enlace |
-|---|---|---|
-| Operación manual y gemelo digital | Control de articulaciones, movimiento cartesiano y correspondencia visual. | Pendiente de añadir enlace propio. |
-| Sistema de visión | Reconocimiento de las tres clases y localización métrica. | Pendiente de añadir enlace propio. |
-| Sistema de vacío | Mostrar la sujeción por vacío y la intervención manual para soltar la pieza. | Pendiente de añadir enlace propio. |
-| Rutina de recogida | Aproximación, descenso, succión, elevación y retirada efectivamente observados. | Pendiente de añadir enlace propio. |
-| Traslado y entrega | Identificar las etapas ensayadas y las que aún necesitan confirmación. | Pendiente de añadir enlace propio. |
+### 13.6. Video de funcionamiento del proyecto
 
-Los videos deben enlazarse desde el README, por ejemplo a Google Drive con permisos de lectura para la entrega. Toda intervención manual o secuencia parcialmente ejecutada debe indicarse.
+[![Video de funcionamiento del proyecto](https://img.youtube.com/vi/OdrYIEh-jp0/hqdefault.jpg)](https://youtu.be/OdrYIEh-jp0)
+
+Demostración completa del sistema: operación manual y gemelo digital, visión artificial, sistema de vacío, rutina de recogida, traslado y entrega.
 
 ## 14. Oportunidades de mejora
 
