@@ -784,9 +784,8 @@ Al iniciar el Teach Pendant se genera el URDF con ventosa y se ejecutan automát
 - **Modo virtual:** permite planificar y visualizar los movimientos sin enviar consignas al manipulador físico. La inversa no impone los límites físicos configurados.
 - **Modo real:** se parte de la posición articular medida, se comprueba la conexión y se respetan los límites de hardware configurados antes de enviar posiciones. La visualización se actualiza a partir del estado real recibido.
 
-![Captura de RViz mostrando la ventosa y una pose del robot junto con la misma configuración en el manipulador físico](imagenes/gemelo_digital_pincher.png)
+![Modelo de RViz del manipulador con la ventosa](imagenes/gemelo_digital_pincher.png)
 
-*Figura 17. Incorporar comparación del gemelo y el robot físico en una misma pose, indicando si el estado procede de una consigna virtual o de la realimentación.*
 
 La representación es un **gemelo cinemático**, no una simulación validada de la dinámica, el contacto, el vacío o el torque requerido. Tampoco hay una comprobación integral de colisiones mediante un planificador de obstáculos. Que un recorrido aparezca correctamente en RViz no demuestra que sea seguro ni realizable por el brazo bajo carga.
 
@@ -808,7 +807,10 @@ La herramienta del PhantomX Pincher consta de un acople, una ventosa, una mangue
 
 **Liberación manual en el montaje final.** En la zona de entrega, el operador dejó entrar aire manualmente en el circuito de vacío. Al igualarse la presión con la del ambiente, la ventosa soltó la pieza. El Teach Pendant no ejecutó esta maniobra.
 
-<!-- Figura 19. Fotografía del montaje final de la ventosa, el acople, la manguera y la bomba. -->
+![Montaje del sistema de succión neumática del PhantomX Pincher](imagenes/montaje_vacio.jpg)
+
+*Figura 19. Montaje del sistema de succión neumática.*
+
 <!-- Figura 20. Evidencia del venteo manual durante la entrega. -->
 
 Como mejora futura, proponemos incorporar una válvula 3/2 para comunicar la ventosa con la atmósfera y un sensor de vacío para verificar el agarre y la liberación.
