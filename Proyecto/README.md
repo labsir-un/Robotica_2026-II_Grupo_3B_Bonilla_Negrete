@@ -72,7 +72,7 @@ El flujo general propuesto en el [enunciado del proyecto](documentacion/Proyecto
 
 La línea contempla el modo C de clasificación (receta C0) y el modo E de clasificación con ensamblaje (E1 lineal, E2 en L y E3 en T). La tarea local de P1 corresponde a facilitar la recogida o el preposicionamiento de una pieza reconocida, de manera que pueda ser entregada a la zona de intercambio de la estación.
 
-**Alcance de esta entrega:** se documenta el subsistema P1, no la programación del ABB Caín ni de las otras estaciones. El programa permite seleccionar una clase, localizar una pieza, planificar la aproximación, recogida, elevación y retirada, y enseñar posiciones de entrega. La prueba de la bomba fue independiente. La transferencia integral, la confirmación de agarre y liberación, el inventario coordinado, la autorización de zonas y la HMI global por receta requieren validación adicional. No se presentan como funciones ya demostradas de este repositorio.
+**Alcance de esta entrega:** se documenta el subsistema P1, no la programación del ABB Caín ni de las otras estaciones. El programa permite seleccionar una clase, localizar una pieza, planificar la aproximación, recogida, elevación y retirada, y enseñar posiciones de entrega. En el montaje final, la ventosa sujetó la pieza por vacío y el operador la liberó manualmente. La transferencia integral, la confirmación de agarre y liberación, el inventario coordinado, la autorización de zonas y la HMI global por receta requieren validación adicional. No se presentan como funciones ya demostradas de este repositorio.
 
 ## 3. Arquitectura del sistema y repositorio
 
@@ -85,7 +85,7 @@ La línea contempla el modo C de clasificación (receta C0) y el modo E de clasi
 | Adaptador USB–DYNAMIXEL | Comunicación serie con el bus de actuadores. |
 | Cámara Logitech USB UVC | Captura cenital de imágenes de 640 × 480 píxeles. |
 | Computador con Ubuntu y ROS 2 Lyrical | Ejecución de la interfaz, visión, controlador y visualización. |
-| Raspberry Pi, driver y bomba de vacío | Prueba aislada del accionamiento de la ventosa. |
+| Bomba de vacío, manguera y ventosa | Sujeción de la pieza por succión y liberación mediante venteo manual. |
 | Python, NumPy, SciPy y OpenCV | Cinemática, optimización, interpolación y procesamiento de imágenes. |
 | Tkinter y RViz 2 | Interfaz de operación y representación del modelo cinemático. |
 
@@ -111,9 +111,9 @@ ROS 2 desacopla los programas mediante tópicos y servicios. El Teach Pendant co
 | `/pincher/profile_velocity` | `std_msgs/msg/UInt32` | Cliente de diagnóstico/control → controlador | Ajuste de velocidad cruda del actuador. |
 | `/pincher/home`, `/pincher/software_stop` | `std_srvs/srv/Trigger` | Cliente → controlador | Servicios disponibles en el nodo para acciones discretas. |
 
-El mando de posición se publica repetidamente como tópico (periodo nominal de 50 ms). La habilitación de torque se maneja como servicio porque corresponde a una solicitud puntual cuya respuesta debe comprobarse. Una interfaz equivalente ON/OFF para el vacío fue considerada, pero no está integrada al Teach Pendant publicado; no se debe interpretar el grafo conceptual como una implementación confirmada de ese servicio.
+El mando de posición se publica repetidamente como tópico (periodo nominal de 50 ms). La habilitación de torque se maneja como servicio porque corresponde a una solicitud puntual cuya respuesta debe comprobarse. El Teach Pendant controla el movimiento del brazo. La liberación de la pieza requiere intervención manual.
 
-Los procesos locales emplean `ROS_DOMAIN_ID=42` y `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`. Esta configuración limita el descubrimiento al mismo computador. Una Raspberry Pi separada necesita un mecanismo de conexión adecuado; no basta con compartir el identificador de dominio si se mantiene el descubrimiento local.
+Los procesos locales emplean `ROS_DOMAIN_ID=42` y `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`. Esta configuración limita el descubrimiento al mismo computador.
 
 ## 4. Modelado del manipulador y herramienta
 
@@ -802,28 +802,16 @@ La interfaz genera `teach_pendant/poses_phantom.json` al guardar poses y `teach_
 
 ## 11. Sistema de vacío
 
-La herramienta de recogida se compone de un acople, una ventosa y una bomba de vacío. El objetivo es que la ventosa haga contacto con una zona adecuada de la superficie, mantenga la pieza durante la retirada y la libere al depositarla.
+La herramienta del PhantomX Pincher consta de un acople, una ventosa, una manguera y una bomba de vacío. Durante la recogida, la ventosa hace contacto con la pieza de PVC y la succión la mantiene sujeta durante la elevación y el traslado.
 
-![Fotografía del montaje real de ventosa, acople, manguera y bomba conectada a su etapa de accionamiento](imagenes/montaje_vacio.jpg)
+**Ensayo con Raspberry Pi.** Durante el desarrollo probamos el accionamiento de la bomba con una Raspberry Pi. Al invertir el sentido de giro, la bomba seguía aspirando por la misma toma. Por eso, invertir el giro no permitía soltar la pieza y descartamos el control de la bomba con la Raspberry Pi en el montaje final.
 
-*Figura 19. Incorporar una fotografía propia del sistema neumático y eléctrico, identificando la herramienta, el driver y la Raspberry Pi.*
+**Liberación manual en el montaje final.** En la zona de entrega, el operador dejó entrar aire manualmente en el circuito de vacío. Al igualarse la presión con la del ambiente, la ventosa soltó la pieza. El Teach Pendant no ejecutó esta maniobra.
 
-Durante el desarrollo se comprobó el encendido y apagado de la bomba mediante una salida digital de la Raspberry Pi. El control ON/OFF se probó por separado. La secuencia deseada es:
+<!-- Figura 19. Fotografía del montaje final de la ventosa, el acople, la manguera y la bomba. -->
+<!-- Figura 20. Evidencia del venteo manual durante la entrega. -->
 
-1. Activar el vacío al llegar al punto de recogida.
-2. Mantener la succión durante la elevación y el traslado.
-3. Desactivar el vacío únicamente cuando la pieza esté apoyada en la zona de entrega.
-4. Verificar la liberación antes de la retirada de la herramienta.
-
-Una solicitud de servicio ON/OFF con confirmación de respuesta es una interfaz adecuada para una acción discreta. Sin embargo, una confirmación de software del comando no garantiza la presencia de una pieza, el nivel de vacío o su liberación física.
-
-**Estado de la integración:** el Teach Pendant publicado indica que el accionamiento de vacío está pendiente. No se encontró en esta rama el programa de GPIO de Raspberry Pi ni un cliente del servicio de vacío dentro del Teach Pendant. Por ello, se documenta la prueba aislada reportada por el equipo, sin presentar una conexión automática que el código publicado no contiene.
-
-![Captura o secuencia fotográfica de la prueba aislada de la bomba activada y desactivada desde Raspberry Pi](imagenes/prueba_bomba_vacio.png)
-
-*Figura 20. Incorporar evidencia de encendido/apagado y, si está disponible, del contacto y succión de una pieza. Añadir el enlace del video en la sección de resultados.*
-
-La liberación mediante el simple apagado o inversión de giro de la bomba no se consideró suficientemente confiable. Una mejora planteada es añadir un venteo controlado de la ventosa mediante una válvula 3/2 y realimentación de vacío para confirmar agarre y liberación. Esta propuesta no se presenta como una modificación ya instalada.
+Como mejora futura, proponemos incorporar una válvula 3/2 para comunicar la ventosa con la atmósfera y un sensor de vacío para verificar el agarre y la liberación.
 
 ## 12. Integración y secuencia automática
 
@@ -874,7 +862,7 @@ Después de la recogida y retirada, se ensayó la enseñanza de configuraciones 
 
 *Figura 23. Incorporar únicamente etapas realmente ejecutadas. Señalar si alguna posición sólo fue enseñada o simulada.*
 
-La secuencia automática incluida en el código termina en retirada: no contiene un ciclo único cerrado con depósito confirmado, apagado automático del vacío y recepción por otra estación. La incorporación de las poses de transferencia y la confirmación de entrega constituyen el siguiente paso hacia la integración completa.
+La secuencia automática del brazo termina en la retirada. Para completar la entrega, el operador debe liberar la pieza manualmente. Quedan pendientes la integración de las poses de transferencia en el ciclo automático y la confirmación de recepción por la siguiente estación.
 
 ## 13. Pruebas y resultados
 
@@ -892,7 +880,7 @@ La tabla distingue las funciones presentes en el código, los ensayos reportados
 | Interpolación y seguimiento | Trayectorias PCHIP/quínticas implementadas; faltan gráficas físicas cuantitativas de seguimiento. | Figura 10. |
 | Mando y realimentación DYNAMIXEL | Comunicación y movimientos reales reportados. | Figura 11. |
 | Teach Pendant y enseñanza | Control manual, cartesiano, visualización y almacenamiento de poses. | Figuras 16–18 y 21. |
-| Accionamiento de vacío | ON/OFF probado aisladamente; integración automática por verificar. | Figuras 19–20. |
+| Sistema de vacío | La ventosa sostuvo la pieza durante el traslado. El operador la soltó mediante venteo manual. | Sección 11 y figura 25 (recogida). |
 | Aproximación y recogida | Pruebas físicas reportadas en la sustentación. | Figura 22 y video de demostración por enlazar. |
 | Traslado y depósito en banda | Poses enseñadas; ciclo integral y recepción no confirmados. | Figura 23. |
 | Repetibilidad, tiempo de ciclo y tasa de éxito | Pendiente de ensayo sistemático. | Tabla de métricas de la sección 13.4. |
@@ -955,7 +943,7 @@ La siguiente plantilla sirve para registrar resultados sin inventar valores:
 |---|---|---|
 | Operación manual y gemelo digital | Control de articulaciones, movimiento cartesiano y correspondencia visual. | Pendiente de añadir enlace propio. |
 | Sistema de visión | Reconocimiento de las tres clases y localización métrica. | Pendiente de añadir enlace propio. |
-| Prueba ON/OFF de vacío | Accionamiento aislado de bomba y comportamiento de la ventosa. | Pendiente de añadir enlace propio. |
+| Sistema de vacío | Mostrar la sujeción por vacío y la intervención manual para soltar la pieza. | Pendiente de añadir enlace propio. |
 | Rutina de recogida | Aproximación, descenso, succión, elevación y retirada efectivamente observados. | Pendiente de añadir enlace propio. |
 | Traslado y entrega | Identificar las etapas ensayadas y las que aún necesitan confirmación. | Pendiente de añadir enlace propio. |
 
@@ -969,8 +957,7 @@ Los videos deben enlazarse desde el README, por ejemplo a Google Drive con permi
 | Cinemática | Comparar analítica y numérica con las mismas referencias, límites, objetivos, tiempos de cálculo y errores. |
 | Trayectorias | Medir posiciones, velocidades y errores; configurar límites explícitos de aceleración y jerk en función de los actuadores. |
 | Espacio de trabajo | Mapear el alcance bajo carga, caracterizar zonas singulares, interferencias, colisiones y posturas exigentes. |
-| Vacío | Integrar el accionamiento, incorporar venteo controlado con válvula 3/2 y medir el vacío para confirmar agarre y liberación. |
-| Raspberry Pi y ROS 2 | Estabilizar la conexión, gestionar el arranque de procesos, documentar GPIO y verificar las comunicaciones distribuidas. |
+| Vacío | Automatizar el venteo con una válvula 3/2 e incorporar un sensor de vacío para comprobar el agarre y la liberación. |
 | HMI de línea | Añadir estados de estaciones, recetas, contadores, alarmas, trazabilidad y permisos de transferencia. |
 | Coordinación con ABB Caín | Definir zona de intercambio, autorización de entrada, exclusión mutua y confirmación de recepción. |
 | Validación experimental | Registrar ensayos repetibles, comparar ejecución manual y automatizada, documentar fallos y calcular métricas. |
@@ -1154,7 +1141,7 @@ La interfaz puede guardar poses en `teach_pendant/poses_phantom.json` y ajustes 
 4. Sólo con la zona segura y autorización de operación, conectar el modo real, comprobar la realimentación y habilitar el torque. Realizar movimientos de prueba controlados y revisar las tolerancias.
 5. Seleccionar una pieza acostada y separada, capturar XY y comprobar visualmente que el punto corresponda a una superficie de contacto. Configurar las alturas e inclinaciones para el montaje.
 6. Calcular en virtual y revisar el movimiento. Para ejecutarlo físicamente, seleccionar modo real, recapturar si es necesario, calcular desde la pose medida y ejecutar el plan real. No repetir automáticamente un plan rechazado.
-7. Si se realiza una prueba de vacío independiente, coordinarla con el operador responsable y verificar la sujeción y liberación antes de cualquier traslado. No asumir que la interfaz publicada acciona la bomba automáticamente.
+7. Coordinar con el operador la liberación manual de la pieza en la zona de entrega. El Teach Pendant no controla la bomba ni confirma la liberación.
 8. Después de la retirada, utilizar poses enseñadas únicamente si su trayectoria y la autorización de la zona de intercambio han sido verificadas. No iniciar una operación de otro robot en el volumen compartido sin confirmación.
 
 La estación no es un sistema colaborativo certificado. Al compartir espacio con ABB Caín u otros robots se requieren resguardos y procedimientos de exclusión mutua, paro de emergencia y autorización adecuados al laboratorio.
@@ -1188,7 +1175,7 @@ ros2 topic hz /pincher/joint_states_raw
 - La modificación del efector terminal requirió redefinir el TCP. Se desarrolló una solución analítica de referencia y se consolidó un método numérico basado en el URDF en la interfaz. La experiencia muestra el valor de comparar métodos con criterios reproducibles antes de decidir cuál se mantiene.
 - Las trayectorias PTP y LIN, la interpolación PCHIP y la ley quíntica permitieron organizar movimientos continuos y parametrizados. La comunicación de posición y la realimentación DYNAMIXEL permiten supervisar el seguimiento. No obstante, una trayectoria cinemáticamente válida puede exigir una capacidad física o un torque que el actuador no puede sostener.
 - El Teach Pendant reúne controles que inicialmente se ejecutaban por separado, incluyendo enseñanza de poses, monitor de visión, planificación y RViz. La integración simplifica la operación, pero no sustituye las comprobaciones de seguridad, carga, colisiones o repetibilidad.
-- Se reportaron pruebas de identificación, movimiento y recogida, y se ensayó el accionamiento ON/OFF de la bomba de forma aislada. La confirmación automática de agarre, la liberación, el depósito, la recepción por otra estación y la comparación cuantitativa de ciclos siguen siendo requisitos para demostrar el funcionamiento integral.
+- En las pruebas físicas, la ventosa sujetó la pieza por vacío y el operador la liberó manualmente. Para completar el ciclo autónomo falta automatizar el venteo, confirmar el agarre y la entrega a la siguiente estación y comparar los tiempos de ciclo.
 
 ### Reflexión sobre el proceso de desarrollo
 
