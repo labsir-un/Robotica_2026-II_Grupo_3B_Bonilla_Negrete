@@ -8,8 +8,7 @@ Emmanuel Bonilla Mitrotti y Samuel David Negrete Lancheros
 
 [Guía de la práctica](Laboratorio_No__05___2026_II___Cinemática___Pincher_Phantom_X100.pdf) · [Anexo de resultados](INFORME.md) · [Código ROS 2](phantom_ws/) · [Video de poses](https://drive.google.com/file/d/16hH8gpBMndPhnZaZyrMR0ExooaOt2L3Z/view?usp=sharing) · [Video de la coreografía](https://drive.google.com/file/d/1hAZz-Waw5WBRj5BXb9lqKhkHp7jtGzi2/view?usp=sharing)
 
-**Video del grupo 3B en YouTube** · Enlace pendiente.
-<!-- Sustituir la línea anterior por el enlace del video de movimiento individual, simultáneo y secuencial, enseñanza de poses y coreografía. -->
+**[Ver las demostraciones del laboratorio 5 del grupo 3B en YouTube](https://www.youtube.com/watch?v=QdFi4t8U8MA)**
 
 **Trabajo compartido.** Agradecemos a Daniel Alberto Rodríguez Porras, Juan David Saldaña Estupiñan y Yeison Esteban Ortega Chacua, del [grupo 2B](https://github.com/labsir-un/Robotica_2026-II_Grupo_2B_Ortega_Rodriguez_Saldana), su colaboración en las prácticas. Las carpetas `Actividad_XX` reúnen código, mediciones y material gráfico de ese trabajo conjunto. En este informe del 3B también analizamos los programas y registros de [nuestro espacio de trabajo](phantom_ws/scripts/). Cuando un ensayo aparece en ambas ubicaciones, lo contamos una sola vez.
 
